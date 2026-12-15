@@ -1,0 +1,249 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../core/config/app_config.dart';
+import '../../core/theme/fahh_theme.dart';
+
+/// Free OSM map: CartoDB Positron for Sender, Dark Matter for Captain.
+class FahhMapView extends StatefulWidget {
+  const FahhMapView({
+    super.key,
+    required this.center,
+    this.zoom = 13.5,
+    this.markers = const [],
+    this.polylines = const [],
+    this.onTap,
+    this.interactive = true,
+    this.fitPoints = const [],
+    this.padding = 0,
+  });
+
+  final LatLng center;
+  final double zoom;
+  final List<Marker> markers;
+  final List<Polyline> polylines;
+  final ValueChanged<LatLng>? onTap;
+  final bool interactive;
+  final List<LatLng> fitPoints;
+  final double padding;
+
+  @override
+  State<FahhMapView> createState() => _FahhMapViewState();
+}
+
+class _FahhMapViewState extends State<FahhMapView> {
+  final MapController _controller = MapController();
+  late LatLng _lastCenter;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastCenter = widget.center;
+  }
+
+  @override
+  void didUpdateWidget(covariant FahhMapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final moved =
+        _lastCenter.latitude != widget.center.latitude ||
+        _lastCenter.longitude != widget.center.longitude;
+    if (moved) {
+      _lastCenter = widget.center;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _controller.move(widget.center, widget.zoom);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final captain = context.isFahhCaptainMode;
+    return FlutterMap(
+      mapController: _controller,
+      options: MapOptions(
+        initialCenter: widget.center,
+        initialZoom: widget.zoom,
+        minZoom: 3,
+        maxZoom: 19,
+        backgroundColor: captain
+            ? FahhColors.stealthCanvas
+            : FahhColors.daylightSurfaceSubtle,
+        onTap: widget.onTap == null
+            ? null
+            : (tapPosition, point) => widget.onTap!(point),
+        interactionOptions: InteractionOptions(
+          flags: widget.interactive
+              ? InteractiveFlag.all & ~InteractiveFlag.rotate
+              : InteractiveFlag.none,
+        ),
+      ),
+      children: [
+        TileLayer(
+          urlTemplate: captain
+              ? AppConfig.darkTileUrl
+              : AppConfig.lightTileUrl,
+          userAgentPackageName: 'com.fahh.app',
+          subdomains: AppConfig.tileSubdomains,
+          maxNativeZoom: 19,
+          retinaMode: MediaQuery.devicePixelRatioOf(context) > 2,
+        ),
+        if (widget.polylines.isNotEmpty)
+          PolylineLayer(polylines: widget.polylines),
+        if (widget.markers.isNotEmpty) MarkerLayer(markers: widget.markers),
+        Positioned(
+          left: 8,
+          bottom: 6,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: (captain ? Colors.black : Colors.white).withValues(
+                alpha: 0.72,
+              ),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              child: Text(
+                '© OpenStreetMap contributors · © CARTO',
+                style: TextStyle(fontSize: 9, color: FahhColors.subtleGrey),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Gold pickup / Jet Black drop-off pin from the wireframes.
+class FahhMapPin extends StatelessWidget {
+  const FahhMapPin({
+    super.key,
+    required this.icon,
+    this.pickup = true,
+    this.size = 38,
+    this.pulse = false,
+    this.badge,
+  });
+
+  final IconData icon;
+  final bool pickup;
+  final double size;
+  final bool pulse;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = pickup
+        ? FahhColors.goldenYellowExact
+        : FahhColors.jetBlack;
+    final foreground = pickup
+        ? FahhColors.jetBlack
+        : FahhColors.goldenYellowExact;
+    final pin = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: background,
+        shape: BoxShape.circle,
+        border: Border.all(color: foreground.withValues(alpha: 0.4), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, size: size * 0.48, color: foreground),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        if (pulse)
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 1, end: 1.9),
+            duration: FahhMotion.radarPulse,
+            curve: Curves.easeOut,
+            builder: (context, value, child) => Transform.scale(
+              scale: value,
+              child: Opacity(opacity: (1.9 - value).clamp(0, 1), child: child),
+            ),
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: FahhColors.goldenYellowExact.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+        if (badge != null)
+          Positioned(
+            right: -4,
+            top: -6,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: FahhColors.daylightSurface,
+                borderRadius: BorderRadius.circular(FahhRadii.pill),
+                border: Border.all(color: FahhColors.goldenYellowExact),
+              ),
+              child: Text(
+                badge!,
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  color: FahhColors.jetBlack,
+                ),
+              ),
+            ),
+          ),
+        pin,
+      ],
+    );
+  }
+}
+
+/// Standard markers for a pickup and drop-off pair.
+List<Marker> routeMarkers({
+  required LatLng? pickup,
+  required LatLng? dropoff,
+}) {
+  return [
+    if (pickup != null)
+      Marker(
+        point: pickup,
+        width: 46,
+        height: 46,
+        child: const FahhMapPin(icon: Icons.storefront_outlined),
+      ),
+    if (dropoff != null)
+      Marker(
+        point: dropoff,
+        width: 46,
+        height: 46,
+        child: const FahhMapPin(
+          icon: Icons.location_on_outlined,
+          pickup: false,
+        ),
+      ),
+  ];
+}
+
+Polyline routePolyline(
+  List<LatLng> points, {
+  Color color = FahhColors.goldenYellowRich,
+  double width = 5,
+}) {
+  return Polyline(
+    points: points,
+    strokeWidth: width,
+    color: color,
+    borderStrokeWidth: 2,
+    borderColor: Colors.black.withValues(alpha: 0.18),
+  );
+}

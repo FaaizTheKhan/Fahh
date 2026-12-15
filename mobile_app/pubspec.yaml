@@ -1,0 +1,102 @@
+name: fahh_app
+description: "FAHH — Don't cook, just fahh! Dual-mode food, cravings, local express & inter-city en-route delivery platform."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.40.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.0
+  supabase_flutter: ^2.18.5
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
+  http: ^1.7.0
+  image_picker: ^1.2.4
+  geolocator: ^14.2.0
+  url_launcher: ^6.3.3
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+  intl: ^0.20.3
+  uuid: ^4.7.0
+  flutter_dotenv: ^6.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_native_splash: ^2.4.8
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - .env
+    - assets/fahh.jpeg
+    - assets/branding/
+    - assets/fonts/licenses/
+
+  # -------------------------------------------------------------------------
+  # FAHH type system (bundled OFL fonts — no runtime network fetch)
+  # -------------------------------------------------------------------------
+  # Wordmark : Barlow Condensed Black Italic  (matches the FAHH lockup)
+  # Display / body : Plus Jakarta Sans 400–800 (tabular numerals via tnum)
+  # OTP / money / detour pills : JetBrains Mono 700–800
+  fonts:
+    - family: "Plus Jakarta Sans"
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-700.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-800.ttf
+          weight: 800
+
+    - family: "JetBrains Mono"
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-700.ttf
+          weight: 700
+        - asset: assets/fonts/JetBrainsMono-800.ttf
+          weight: 800
+
+    - family: "Barlow Condensed"
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-BlackItalic.ttf
+          weight: 900
+          style: italic
+
+# ---------------------------------------------------------------------------
+# Brand Asset & Native Integration Reference (Splash & Adaptive Launcher Icon)
+# ---------------------------------------------------------------------------
+# Extracted from ./fahh.jpeg (SHA-256 verified copy at assets/fahh.jpeg):
+#   - Exact Golden/Amber Yellow Canvas : #FFC501 (Spectrum: #F5C400 - #FFC800)
+#   - Scooter Emblem & Wordmark Ink    : #131625 / #111111 (Deep Jet Black)
+#   - Official Tagline                 : "Don't cook, just fahh!"
+#
+# Splash + launcher configs live beside this file:
+#   - flutter_native_splash.yaml
+#   - flutter_launcher_icons.yaml
+#
+# Regenerate native splash:   dart run flutter_native_splash:create
+# Regenerate launcher icons:  dart run flutter_launcher_icons
+#
+# Branding derivatives (transparent, extracted from fahh.jpeg):
+#   - assets/branding/fahh_splash_artwork.png        (scooter + FAHH)
+#   - assets/branding/fahh_emblem.png                (app-bar badge)
+#   - assets/branding/fahh_adaptive_foreground.png   (Android adaptive icon)
+#   - assets/branding/fahh_monochrome_foreground.png (Android themed icon)
+#   - assets/branding/fahh_launcher_legacy.png       (iOS / legacy icon)
+#   - assets/branding/fahh_android12_splash_icon.png (Android 12+ splash)
+#
+# Splash background MUST stay #FFC501 so the logo blends seamlessly,
+# edge-to-edge, with no white box.

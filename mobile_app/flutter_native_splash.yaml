@@ -1,0 +1,24 @@
+# FAHH Screen 01 — full-bleed Golden Yellow splash.
+# Run: dart run flutter_native_splash:create
+#
+# The #FFC501 background matches fahh.jpeg pixel-for-pixel, so the transparent
+# logo lockup blends into the canvas with no rectangular white box or seam.
+flutter_native_splash:
+  color: "#FFC501"
+  image: assets/branding/fahh_splash_artwork.png
+
+  color_dark: "#FFC501"
+  image_dark: assets/branding/fahh_splash_artwork.png
+
+  android_12:
+    color: "#FFC501"
+    image: assets/branding/fahh_android12_splash_icon.png
+    color_dark: "#FFC501"
+    image_dark: assets/branding/fahh_android12_splash_icon.png
+    icon_background_color: "#FFC501"
+    icon_background_color_dark: "#FFC501"
+
+  android: true
+  ios: true
+  web: false
+  fullscreen: true

@@ -1,0 +1,16 @@
+# FAHH adaptive launcher icon.
+# Run: dart run flutter_launcher_icons
+#
+# The adaptive foreground keeps the scooter + FAHH mark inside Android's
+# 66dp safe zone; the background is the exact brand yellow from fahh.jpeg.
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/branding/fahh_launcher_legacy.png"
+
+  adaptive_icon_background: "#FFC501"
+  adaptive_icon_foreground: "assets/branding/fahh_adaptive_foreground.png"
+  adaptive_icon_monochrome: "assets/branding/fahh_monochrome_foreground.png"
+
+  remove_alpha_ios: true
+  min_sdk_android: 21

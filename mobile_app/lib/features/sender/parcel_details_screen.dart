@@ -1,0 +1,480 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/models/enums.dart';
+import '../../core/models/parcel_draft.dart';
+import '../../core/providers/parcel_providers.dart';
+import '../../core/theme/fahh_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/validators.dart';
+import '../../shared/widgets/address_search_field.dart';
+import '../../shared/widgets/fahh_app_bar.dart';
+import '../../shared/widgets/fahh_buttons.dart';
+import '../../shared/widgets/fahh_cards.dart';
+
+/// Screen 05 — Item / Parcel details (step 1 of 4).
+class ParcelDetailsScreen extends ConsumerStatefulWidget {
+  const ParcelDetailsScreen({super.key, this.initialType = DeliveryType.localParcel});
+
+  final DeliveryType initialType;
+
+  @override
+  ConsumerState<ParcelDetailsScreen> createState() =>
+      _ParcelDetailsScreenState();
+}
+
+class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
+  final _itemController = TextEditingController();
+  final _recipientNameController = TextEditingController();
+  final _recipientPhoneController = TextEditingController();
+  final _valueController = TextEditingController();
+  final _instructionsController = TextEditingController();
+  String _category = ParcelCategories.parcels;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final current = ref.read(parcelDraftProvider);
+      if (current.itemName.isEmpty && current.deliveryType != widget.initialType) {
+        ref.read(parcelDraftProvider.notifier).start(widget.initialType);
+      } else if (current.itemName.isEmpty) {
+        ref.read(parcelDraftProvider.notifier).start(widget.initialType);
+      }
+      final draft = ref.read(parcelDraftProvider);
+      _itemController.text = draft.itemName;
+      _recipientNameController.text = draft.recipientName;
+      _recipientPhoneController.text = draft.recipientPhone;
+      _valueController.text = draft.declaredValue?.toString() ?? '';
+      _instructionsController.text = draft.instructions;
+      if (mounted) {
+        setState(() {
+          _category = draft.categoryHint;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _itemController.dispose();
+    _recipientNameController.dispose();
+    _recipientPhoneController.dispose();
+    _valueController.dispose();
+    _instructionsController.dispose();
+    super.dispose();
+  }
+
+  void _continue() {
+    FocusScope.of(context).unfocus();
+    final itemError = _itemController.text.trim().length < 2
+        ? 'Tell us what you are sending'
+        : null;
+    final nameError = Validators.name(_recipientNameController.text);
+    final phoneError = Validators.recipientPhone(_recipientPhoneController.text);
+    final draft = ref.read(parcelDraftProvider);
+    final routeError = !draft.hasRoute
+        ? 'Choose pickup and drop-off locations'
+        : null;
+    final error = itemError ?? nameError ?? phoneError ?? routeError;
+    if (error != null) {
+      HapticFeedback.heavyImpact();
+      setState(() => _error = error);
+      return;
+    }
+    final value = double.tryParse(_valueController.text.replaceAll(',', ''));
+    ref
+        .read(parcelDraftProvider.notifier)
+        .update(
+          (current) => current.copyWith(
+            itemName: _itemController.text.trim(),
+            categoryHint: _category,
+            recipientName: _recipientNameController.text.trim(),
+            recipientPhone: _recipientPhoneController.text.trim(),
+            instructions: _instructionsController.text.trim(),
+            declaredValue: value,
+          ),
+        );
+    setState(() => _error = null);
+    context.push('/create/pre-seal');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final draft = ref.watch(parcelDraftProvider);
+    final theme = Theme.of(context);
+    final isFood = draft.deliveryType == DeliveryType.foodExpress;
+    return FahhStepScaffold(
+      title: isFood ? 'Food details' : 'Item details',
+      subtitle: isFood
+          ? "Tell the kitchen and Captain what to collect. Don't cook, just fahh!"
+          : 'Everything the Captain needs for a clean, contact-free handoff.',
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                _error!,
+                style: const TextStyle(
+                  color: FahhColors.dangerLight,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          FahhPrimaryButton(
+            label: 'Continue to seal',
+            icon: Icons.camera_alt_outlined,
+            onPressed: _continue,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FahhStepIndicator(
+            current: 0,
+            labels: const ['Details', 'Seal', 'Declare', 'Fare'],
+          ),
+          const SizedBox(height: 18),
+          Text('What is it?', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final category in ParcelCategories.all)
+                ChoiceChip(
+                  label: Text(category),
+                  selected: _category == category,
+                  onSelected: (_) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _category = category);
+                  },
+                  selectedColor: FahhColors.goldenYellowExact,
+                  backgroundColor: FahhColors.daylightSurface,
+                  side: BorderSide(
+                    color: _category == category
+                        ? FahhColors.goldenYellowExact
+                        : FahhColors.daylightBorder,
+                  ),
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: _category == category
+                        ? FahhColors.jetBlack
+                        : FahhColors.mutedSlate,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _itemController,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: 'What are you sending?',
+              hintText: isFood
+                  ? 'Chicken biryani, 2 boxes'
+                  : 'Documents envelope, 1 folder',
+              prefixIcon: const Icon(Icons.inventory_2_outlined),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Quantity',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              _Stepper(
+                value: draft.quantity,
+                onChanged: (value) => ref
+                    .read(parcelDraftProvider.notifier)
+                    .update((d) => d.copyWith(quantity: value)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text('Weight / size', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final tier in const [
+                WeightTiers.small,
+                WeightTiers.medium,
+                WeightTiers.large,
+              ])
+                ChoiceChip(
+                  label: Text(WeightTiers.label(tier)),
+                  selected: draft.weightTier == tier,
+                  onSelected: (_) {
+                    HapticFeedback.selectionClick();
+                    ref
+                        .read(parcelDraftProvider.notifier)
+                        .update((d) => d.copyWith(weightTier: tier));
+                  },
+                  selectedColor: FahhColors.goldenYellowExact,
+                  side: BorderSide(
+                    color: draft.weightTier == tier
+                        ? FahhColors.goldenYellowExact
+                        : FahhColors.daylightBorder,
+                  ),
+                  labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const FahhSectionHeader(title: 'Recipient'),
+          TextField(
+            controller: _recipientNameController,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Recipient name',
+              prefixIcon: Icon(Icons.person_outline_rounded),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _recipientPhoneController,
+            keyboardType: TextInputType.phone,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9 +-]')),
+            ],
+            decoration: const InputDecoration(
+              labelText: 'Recipient phone',
+              hintText: 'They will not see your number',
+              prefixIcon: Icon(Icons.phone_iphone_rounded),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'FAHH masks both numbers until pickup. The Captain calls through a '
+            'protected relay.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: FahhColors.mutedSlate,
+            ),
+          ),
+          const SizedBox(height: 20),
+          const FahhSectionHeader(title: 'Route'),
+          AddressSearchField(
+            label: 'Pickup',
+            hint: 'Shop, kitchen or home',
+            icon: Icons.storefront_outlined,
+            initialValue: draft.pickupText,
+            onSelected: (place) => ref
+                .read(parcelDraftProvider.notifier)
+                .update(
+                  (d) => d.copyWith(
+                    pickup: place,
+                    pickupLabel: place.shortLabel,
+                  ),
+                ),
+          ),
+          const SizedBox(height: 6),
+          AddressSearchField(
+            label: 'Drop-off',
+            hint: 'Where should the Captain deliver?',
+            icon: Icons.location_on_outlined,
+            initialValue: draft.dropoffText,
+            bias: draft.pickupPoint,
+            onSelected: (place) => ref
+                .read(parcelDraftProvider.notifier)
+                .update(
+                  (d) => d.copyWith(
+                    dropoff: place,
+                    dropoffLabel: place.shortLabel,
+                  ),
+                ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _valueController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+            decoration: const InputDecoration(
+              labelText: 'Declared value (optional)',
+              hintText: 'e.g. 2500',
+              prefixText: 'PKR ',
+              prefixIcon: Icon(Icons.price_change_outlined),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Handle with care / Fragile',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Switch(
+                value: draft.fragile,
+                activeThumbColor: FahhColors.goldenYellowExact,
+                onChanged: (value) {
+                  HapticFeedback.selectionClick();
+                  ref
+                      .read(parcelDraftProvider.notifier)
+                      .update((d) => d.copyWith(fragile: value));
+                },
+              ),
+            ],
+          ),
+          TextField(
+            controller: _instructionsController,
+            maxLines: 3,
+            maxLength: 180,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Special instructions',
+              hintText: 'Leave at door, call on arrival',
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Payment method',
+            style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final method in PaymentMethod.values) ...[
+                Expanded(
+                  child: FahhCard(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      ref
+                          .read(parcelDraftProvider.notifier)
+                          .update((d) => d.copyWith(paymentMethod: method));
+                    },
+                    borderColor: draft.paymentMethod == method
+                        ? FahhColors.goldenYellowExact
+                        : FahhColors.daylightBorder,
+                    borderWidth: draft.paymentMethod == method ? 1.6 : 1,
+                    padding: const EdgeInsets.all(11),
+                    child: Row(
+                      children: [
+                        Icon(
+                          method == PaymentMethod.escrow
+                              ? Icons.account_balance_wallet_outlined
+                              : Icons.payments_outlined,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            method == PaymentMethod.escrow ? 'Wallet' : 'COD',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (draft.paymentMethod == method)
+                          const Icon(
+                            Icons.check_circle,
+                            size: 16,
+                            color: FahhColors.successLight,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (method != PaymentMethod.values.last) const SizedBox(width: 8),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            draft.paymentMethod == PaymentMethod.escrow
+                ? 'The fare is held in escrow when a Captain accepts and released '
+                      'on delivery. Top up your wallet before broadcasting.'
+                : 'Pay the Captain cash on delivery. Captains have a COD float '
+                      'limit for everyone’s safety.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: FahhColors.mutedSlate,
+              height: 1.4,
+            ),
+          ),
+          if (draft.estimatedDistanceMeters > 0) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.straighten_rounded, size: 15),
+                const SizedBox(width: 5),
+                Text(
+                  FahhFormat.amountOnly(0),
+                  style: const TextStyle(fontSize: 0),
+                ),
+                Text(
+                  '${(draft.estimatedDistanceMeters / 1000).toStringAsFixed(1)} km • '
+                  '${(draft.estimatedDurationSeconds / 60).ceil()} min',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: FahhColors.mutedSlate,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({required this.value, required this.onChanged});
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(FahhRadii.md),
+        border: Border.all(color: FahhColors.daylightBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: value > 1 ? () => onChanged(value - 1) : null,
+            icon: const Icon(Icons.remove_rounded, size: 18),
+            visualDensity: VisualDensity.compact,
+          ),
+          SizedBox(
+            width: 26,
+            child: Text(
+              '$value',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: value < 20 ? () => onChanged(value + 1) : null,
+            icon: const Icon(Icons.add_rounded, size: 18),
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
+      ),
+    );
+  }
+}

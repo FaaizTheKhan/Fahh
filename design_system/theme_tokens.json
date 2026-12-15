@@ -1,0 +1,454 @@
+{
+  "$schema": "https://design-tokens.org/schema/v1.0.json",
+  "metadata": {
+    "brandName": "FAHH",
+    "officialTagline": "Don't cook, just fahh!",
+    "version": "1.1.0",
+    "lastUpdated": "2026-12-14",
+    "sourceLogoAsset": "./fahh.jpeg",
+    "bundledAssetPath": "assets/fahh.jpeg",
+    "colorExtractionAudit": {
+      "sampledResolution": "2048x2048",
+      "exactLogoBackgroundHex": "#FFC501",
+      "brandYellowSpectrum": [
+        "#F5C400",
+        "#FFC501",
+        "#FFC800"
+      ],
+      "exactEmblemAndWordmarkInkHex": "#131625",
+      "uiPrimaryContrastInkHex": "#111111",
+      "notes": "Splash screen and seamless brand badges MUST use #FFC501 so ./fahh.jpeg renders edge-to-edge without a visible rectangular seam or white box.",
+      "derivedAssets": {
+        "splashArtwork": "assets/branding/fahh_splash_artwork.png",
+        "appBarEmblem": "assets/branding/fahh_emblem.png",
+        "adaptiveIconForeground": "assets/branding/fahh_adaptive_foreground.png",
+        "adaptiveIconMonochrome": "assets/branding/fahh_monochrome_foreground.png",
+        "launcherLegacy": "assets/branding/fahh_launcher_legacy.png",
+        "android12SplashIcon": "assets/branding/fahh_android12_splash_icon.png"
+      }
+    }
+  },
+  "color": {
+    "brand": {
+      "goldenYellowExact": {
+        "value": "#FFC501",
+        "description": "Exact Golden/Amber Yellow sampled from fahh.jpeg background"
+      },
+      "goldenYellowRich": {
+        "value": "#F5C400",
+        "description": "Daylight high-energy CTA fill and pressed/active anchor"
+      },
+      "goldenYellowElectric": {
+        "value": "#FFC800",
+        "description": "Captain stealth dark mode active route polyline, detour pills, and payout accents"
+      },
+      "goldenYellowPressed": {
+        "value": "#E0AE00",
+        "description": "Interactive pressed state for primary yellow buttons"
+      },
+      "goldenYellowSoft": {
+        "value": "#FFE066",
+        "description": "Focus rings, radar pulse halo, and soft highlights"
+      },
+      "goldenYellowTintLight": {
+        "value": "#FFF7D6",
+        "description": "Daylight card wash for Cravings / Food Drop & promo banners"
+      },
+      "goldenYellowTintDark": {
+        "value": "#2A2100",
+        "description": "Stealth dark container fill for detour pills and active radar tags"
+      }
+    },
+    "ink": {
+      "jetBlack": {
+        "value": "#111111",
+        "description": "Primary contrast ink for typography, icons, and dark CTAs"
+      },
+      "emblemMidnight": {
+        "value": "#131625",
+        "description": "Exact deep midnight-jet ink sampled from scooter rider & FAHH wordmark in fahh.jpeg"
+      },
+      "charcoal": {
+        "value": "#252734"
+      },
+      "mutedSlate": {
+        "value": "#5A5E70"
+      },
+      "subtleGrey": {
+        "value": "#8E93A6"
+      }
+    },
+    "semantic": {
+      "successLight": { "value": "#15803D" },
+      "successSurfaceLight": { "value": "#DCFCE7" },
+      "successDark": { "value": "#22C55E", "description": "High-visibility net payout green in Captain Stealth Dark" },
+      "successSurfaceDark": { "value": "#0F291A" },
+      "warningLight": { "value": "#B45309" },
+      "warningSurfaceLight": { "value": "#FEF3C7" },
+      "warningDark": { "value": "#FBBF24" },
+      "warningSurfaceDark": { "value": "#2B2105" },
+      "dangerLight": { "value": "#B91C1C" },
+      "dangerSurfaceLight": { "value": "#FEE2E2" },
+      "dangerDark": { "value": "#EF4444", "description": "SOS emergency trigger, COD float limit warning, tamper alert" },
+      "dangerSurfaceDark": { "value": "#2D1114" },
+      "infoLight": { "value": "#2563EB", "description": "Inter-City En-Route Saver route indicator" },
+      "infoSurfaceLight": { "value": "#EFF6FF" },
+      "infoDark": { "value": "#38BDF8" },
+      "infoSurfaceDark": { "value": "#0C2233" }
+    }
+  },
+  "adaptiveModes": {
+    "consumerSenderMode": {
+      "label": "FAHH Consumer / Sender Mode",
+      "themeName": "Daylight High-Energy Theme",
+      "brightness": "light",
+      "palette": {
+        "canvas": "#FAFAFA",
+        "surface": "#FFFFFF",
+        "surfaceElevated": "#FFFFFF",
+        "surfaceSubtle": "#F3F1E9",
+        "border": "#E6E3D8",
+        "divider": "#ECEAE2",
+        "textPrimary": "#111111",
+        "textSecondary": "#555866",
+        "textMuted": "#6B7080",
+        "primaryCtaBg": "#FFC501",
+        "primaryCtaFg": "#111111",
+        "secondaryCtaBg": "#111111",
+        "secondaryCtaFg": "#FFC501",
+        "appBarBg": "#FAFAFA",
+        "appBarFg": "#111111",
+        "modeToggleTrack": "#EFECE2",
+        "modeToggleActiveBg": "#FFC501",
+        "modeToggleActiveFg": "#111111",
+        "modeToggleInactiveFg": "#555866",
+        "mapStyle": "daylightCleanVector",
+        "mapPinPickupBg": "#FFC501",
+        "mapPinPickupFg": "#111111",
+        "mapPinDropoffBg": "#111111",
+        "mapPinDropoffFg": "#FFC501",
+        "mapPolylinePrimary": "#111111",
+        "mapPolylineAccent": "#F5C400",
+        "otpCardBg": "#111111",
+        "otpCardFg": "#FFC501",
+        "otpDigitBoxBg": "#1F2230",
+        "otpDigitBoxBorder": "#FFC501"
+      },
+      "quickLaunchCards": {
+        "cravingsFoodDrop": {
+          "title": "Cravings / Food Drop",
+          "subtitle": "Don't cook, just fahh!",
+          "surface": "#FFF7D6",
+          "border": "#FFC501",
+          "badgeBg": "#FFC501",
+          "badgeFg": "#111111"
+        },
+        "localExpressParcel": {
+          "title": "Local Express Parcel",
+          "subtitle": "Same-city door-to-door",
+          "surface": "#FFFFFF",
+          "border": "#E6E3D8",
+          "badgeBg": "#111111",
+          "badgeFg": "#FFC501"
+        },
+        "interCityEnRouteSaver": {
+          "title": "Inter-City En-Route Saver",
+          "subtitle": "Save up to 60% via commuters",
+          "surface": "#EFF6FF",
+          "border": "#BFDBFE",
+          "badgeBg": "#2563EB",
+          "badgeFg": "#FFFFFF"
+        }
+      }
+    },
+    "captainMode": {
+      "label": "FAHH Captain Mode",
+      "themeName": "High-Contrast Stealth Dark Theme",
+      "brightness": "dark",
+      "palette": {
+        "canvas": "#0D0D0D",
+        "surface": "#181818",
+        "surfaceElevated": "#222226",
+        "surfaceSubtle": "#121215",
+        "border": "#2D2D34",
+        "divider": "#232329",
+        "textPrimary": "#FAFAFA",
+        "textSecondary": "#B0B3C2",
+        "textMuted": "#8A8FA3",
+        "primaryCtaBg": "#FFC800",
+        "primaryCtaFg": "#111111",
+        "secondaryCtaBg": "#26262C",
+        "secondaryCtaFg": "#FAFAFA",
+        "appBarBg": "#0D0D0D",
+        "appBarFg": "#FAFAFA",
+        "modeToggleTrack": "#1E1E24",
+        "modeToggleActiveBg": "#FFC800",
+        "modeToggleActiveFg": "#111111",
+        "modeToggleInactiveFg": "#A6A8B5",
+        "mapStyle": "obsidianStealthVector",
+        "activeRoutePolyline": "#FFC800",
+        "activeRoutePolylineGlow": "rgba(255, 200, 0, 0.30)",
+        "detourSegmentPolyline": "#38BDF8",
+        "detourPillBg": "#2A2100",
+        "detourPillBorder": "#FFC800",
+        "detourPillFg": "#FFC800",
+        "payoutHighlightBg": "#0F291A",
+        "payoutHighlightBorder": "#22C55E",
+        "payoutHighlightFg": "#22C55E",
+        "payoutCurrencyAccent": "#FFC800",
+        "otpKeypadBg": "#181818",
+        "otpKeypadKeyBg": "#25252B",
+        "otpKeypadKeyFg": "#FAFAFA",
+        "otpDigitBoxBg": "#121215",
+        "otpDigitBoxBorder": "#FFC800",
+        "codFloatMeterTrack": "#26262C",
+        "codFloatMeterHealthy": "#22C55E",
+        "codFloatMeterWarning": "#FFC800",
+        "codFloatMeterCritical": "#EF4444"
+      }
+    }
+  },
+  "typography": {
+    "fontFamilies": {
+      "wordmark": "Barlow Condensed",
+      "display": "Plus Jakarta Sans",
+      "body": "Plus Jakarta Sans",
+      "mono": "JetBrains Mono"
+    },
+    "fontAssets": {
+      "plusJakartaSans": {
+        "family": "Plus Jakarta Sans",
+        "usage": "Display, headings, body copy",
+        "weights": [400, 500, 600, 700, 800],
+        "license": "assets/fonts/licenses/OFL-PlusJakartaSans.txt"
+      },
+      "barlowCondensed": {
+        "family": "Barlow Condensed",
+        "usage": "FAHH wordmark (Black Italic 900)",
+        "weights": [900],
+        "style": "italic",
+        "license": "assets/fonts/licenses/OFL-BarlowCondensed.txt"
+      },
+      "jetBrainsMono": {
+        "family": "JetBrains Mono",
+        "usage": "OTP digits, PKR amounts, detour pills (tabular figures)",
+        "weights": [700, 800],
+        "license": "assets/fonts/licenses/OFL-JetBrainsMono.txt"
+      }
+    },
+    "scale": {
+      "brandWordmark": {
+        "fontFamily": "wordmark",
+        "fontSize": 36,
+        "lineHeight": 40,
+        "fontWeight": 900,
+        "fontStyle": "italic",
+        "letterSpacing": 0.2
+      },
+      "displayLarge": {
+        "fontFamily": "display",
+        "fontSize": 32,
+        "lineHeight": 38,
+        "fontWeight": 800,
+        "letterSpacing": -0.6
+      },
+      "headlineLarge": {
+        "fontFamily": "display",
+        "fontSize": 24,
+        "lineHeight": 30,
+        "fontWeight": 800,
+        "letterSpacing": -0.4
+      },
+      "headlineMedium": {
+        "fontFamily": "display",
+        "fontSize": 20,
+        "lineHeight": 26,
+        "fontWeight": 700,
+        "letterSpacing": -0.2
+      },
+      "titleLarge": {
+        "fontFamily": "display",
+        "fontSize": 18,
+        "lineHeight": 24,
+        "fontWeight": 700,
+        "letterSpacing": -0.1
+      },
+      "titleMedium": {
+        "fontFamily": "body",
+        "fontSize": 16,
+        "lineHeight": 22,
+        "fontWeight": 700,
+        "letterSpacing": 0
+      },
+      "bodyLarge": {
+        "fontFamily": "body",
+        "fontSize": 15,
+        "lineHeight": 22,
+        "fontWeight": 500,
+        "letterSpacing": 0
+      },
+      "bodyMedium": {
+        "fontFamily": "body",
+        "fontSize": 14,
+        "lineHeight": 20,
+        "fontWeight": 400,
+        "letterSpacing": 0.1
+      },
+      "labelLarge": {
+        "fontFamily": "body",
+        "fontSize": 14,
+        "lineHeight": 18,
+        "fontWeight": 700,
+        "letterSpacing": 0.2
+      },
+      "caption": {
+        "fontFamily": "body",
+        "fontSize": 12,
+        "lineHeight": 16,
+        "fontWeight": 600,
+        "letterSpacing": 0.2
+      },
+      "otpDigit": {
+        "fontFamily": "mono",
+        "fontSize": 28,
+        "lineHeight": 32,
+        "fontWeight": 800,
+        "letterSpacing": 4.0,
+        "fontFeatures": ["tnum"]
+      },
+      "currencyPkr": {
+        "fontFamily": "mono",
+        "fontSize": 20,
+        "lineHeight": 24,
+        "fontWeight": 800,
+        "letterSpacing": -0.3,
+        "fontFeatures": ["tnum"]
+      },
+      "detourPill": {
+        "fontFamily": "mono",
+        "fontSize": 12,
+        "lineHeight": 16,
+        "fontWeight": 700,
+        "letterSpacing": 0.1,
+        "fontFeatures": ["tnum"]
+      }
+    }
+  },
+  "spacing": {
+    "xxs": 4,
+    "xs": 8,
+    "sm": 12,
+    "md": 16,
+    "lg": 20,
+    "xl": 24,
+    "xxl": 32,
+    "section": 40,
+    "screenHorizontalPadding": 16,
+    "bottomSheetTopPadding": 20
+  },
+  "radii": {
+    "xs": 6,
+    "sm": 10,
+    "md": 14,
+    "lg": 18,
+    "xl": 24,
+    "bottomSheetTop": 28,
+    "pill": 999
+  },
+  "elevation": {
+    "consumerCard": {
+      "offsetY": 4,
+      "blur": 16,
+      "spread": 0,
+      "color": "rgba(17, 17, 17, 0.06)"
+    },
+    "consumerFloatingPill": {
+      "offsetY": 8,
+      "blur": 24,
+      "spread": 0,
+      "color": "rgba(17, 17, 17, 0.12)"
+    },
+    "captainCard": {
+      "offsetY": 4,
+      "blur": 20,
+      "spread": 0,
+      "color": "rgba(0, 0, 0, 0.55)"
+    },
+    "captainYellowGlow": {
+      "offsetY": 0,
+      "blur": 18,
+      "spread": 0,
+      "color": "rgba(255, 200, 0, 0.25)"
+    }
+  },
+  "motion": {
+    "modeSwitchDurationMs": 260,
+    "modeSwitchCurve": "easeInOutCubic",
+    "radarPulseDurationMs": 1800,
+    "splashSequenceMs": 1600,
+    "splashScooterSlideMs": 550,
+    "otpConfirmSpringMs": 320,
+    "bottomSheetSnapMs": 280,
+    "tapFeedbackMs": 120,
+    "respectReduceMotion": true
+  },
+  "accessibility": {
+    "minimumTouchTargetPx": 48,
+    "contrastAudit": [
+      { "foreground": "#111111", "background": "#FFC501", "ratio": 11.9, "level": "AAA", "usage": "Primary CTA text / brand ink" },
+      { "foreground": "#131625", "background": "#FFC501", "ratio": 11.32, "level": "AAA", "usage": "Splash tagline / emblem" },
+      { "foreground": "#555866", "background": "#FAFAFA", "ratio": 6.77, "level": "AA", "usage": "Consumer secondary text" },
+      { "foreground": "#6B7080", "background": "#FAFAFA", "ratio": 4.73, "level": "AA", "usage": "Consumer muted text / hints" },
+      { "foreground": "#FAFAFA", "background": "#0D0D0D", "ratio": 18.62, "level": "AAA", "usage": "Captain primary text" },
+      { "foreground": "#B0B3C2", "background": "#0D0D0D", "ratio": 9.32, "level": "AAA", "usage": "Captain secondary text" },
+      { "foreground": "#8A8FA3", "background": "#181818", "ratio": 5.53, "level": "AA", "usage": "Captain muted text" },
+      { "foreground": "#FFC800", "background": "#0D0D0D", "ratio": 12.51, "level": "AAA", "usage": "Active polyline / payout accent" },
+      { "foreground": "#22C55E", "background": "#0F291A", "ratio": 6.81, "level": "AA", "usage": "Net payout highlight (Captain)" },
+      { "foreground": "#15803D", "background": "#DCFCE7", "ratio": 4.57, "level": "AA", "usage": "Success chip text (Daylight)" },
+      { "foreground": "#B91C1C", "background": "#FEE2E2", "ratio": 5.3, "level": "AA", "usage": "Danger chip text (Daylight)" },
+      { "foreground": "#B45309", "background": "#FEF3C7", "ratio": 4.51, "level": "AA", "usage": "Surge / warning text" }
+    ]
+  },
+  "componentAnatomy": {
+    "modeTogglePill": { "height": 40, "radius": 999, "thumbInset": 4, "durationMs": 260 },
+    "primaryCta": { "height": 54, "radius": 14, "labelWeight": 800 },
+    "loginOtpField": { "digitCount": 6, "boxWidth": 44, "boxHeight": 52, "gap": 8, "radius": 12, "fontSize": 28, "letterSpacing": 4 },
+    "otpField": { "digitCount": 4, "boxSize": 52, "gap": 10, "radius": 12, "fontSize": 28, "letterSpacing": 4 },
+    "otpKeypad": { "keySize": 64, "gap": 12, "radius": 16 },
+    "detourPill": { "height": 28, "radius": 999, "paddingX": 10 },
+    "codFloatMeter": { "height": 8, "radius": 999, "segments": 3 },
+    "photoProofCard": { "width": 80, "height": 80, "radius": 12 },
+    "sosHoldButton": { "height": 64, "radius": 16, "holdMs": 1000 }
+  },
+  "brandingComponents": {
+    "splashScreen": {
+      "fullBleedBackgroundHex": "#FFC501",
+      "sourceLogoAsset": "assets/fahh.jpeg",
+      "splashArtworkAsset": "assets/branding/fahh_splash_artwork.png",
+      "logoWidthFraction": 0.72,
+      "seamlessBlend": true,
+      "statusBarStyle": "dark-content",
+      "taglineText": "Don't cook, just fahh!",
+      "taglineColor": "#131625",
+      "taglineAnimation": "fade + 20px rise, delayed 720ms",
+      "progressIndicatorColor": "#131625",
+      "sequenceDurationMs": 1600
+    },
+    "adaptiveLauncherIcon": {
+      "androidAdaptiveBackgroundHex": "#FFC501",
+      "androidAdaptiveForegroundAsset": "assets/branding/fahh_adaptive_foreground.png",
+      "androidMonochromeForegroundAsset": "assets/branding/fahh_monochrome_foreground.png",
+      "android12SplashIconAsset": "assets/branding/fahh_android12_splash_icon.png",
+      "iosBackgroundHex": "#FFC501",
+      "iosIconAsset": "assets/branding/fahh_launcher_legacy.png",
+      "foregroundSafeZoneFraction": 0.59,
+      "cornerRadiusStyle": "squircle"
+    },
+    "topAppBar": {
+      "height": 64,
+      "leftSlot": "Emblem thumbnail (assets/branding/fahh_emblem.png, 36x36 rounded-10 #FFC501 badge) + italic FAHH wordmark",
+      "centerSlot": "Persistent [ Sender ⇄ Captain ] Adaptive Mode Toggle Pill (height 40, radius 999)",
+      "rightSlot": "Unified Wallet Balance Pill (PKR) + Safety SOS / Notifications quick icon"
+    }
+  }
+}
