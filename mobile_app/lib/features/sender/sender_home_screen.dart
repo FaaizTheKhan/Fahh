@@ -190,6 +190,7 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
                 const Spacer(),
                 _MapButton(
                   icon: Icons.my_location_rounded,
+                  tooltip: 'Locate Me',
                   onTap: () => _locate(),
                 ),
               ],
@@ -443,13 +444,18 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
 }
 
 class _MapButton extends StatelessWidget {
-  const _MapButton({required this.icon, required this.onTap});
+  const _MapButton({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+  });
   final IconData icon;
   final VoidCallback onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final button = Material(
       color: FahhColors.daylightSurface,
       shape: const CircleBorder(),
       elevation: 2,
@@ -462,6 +468,8 @@ class _MapButton extends StatelessWidget {
         ),
       ),
     );
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
   }
 }
 

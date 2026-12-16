@@ -55,6 +55,10 @@ class _EnRouteRadarScreenState extends ConsumerState<EnRouteRadarScreen> {
     final repo = ref.read(routeRepositoryProvider);
     final permission = await location.ensurePermission();
     if (!permission.granted) return;
+    // Captain is online/broadcasting: request background location so the
+    // heartbeat can continue while the app is backgrounded.
+    await location.ensureBackgroundPermission();
+    if (!mounted) return;
     _positionSub = location.positionStream().listen((position) async {
       try {
         await repo.updateLiveLocation(

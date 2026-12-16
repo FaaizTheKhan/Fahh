@@ -40,6 +40,7 @@ class KycDraft {
     XFile? cnicBack,
     XFile? license,
     XFile? selfie,
+    bool clearSelfie = false,
   }) {
     return KycDraft(
       vehicleType: vehicleType ?? this.vehicleType,
@@ -48,7 +49,7 @@ class KycDraft {
       cnicFront: cnicFront ?? this.cnicFront,
       cnicBack: cnicBack ?? this.cnicBack,
       license: license ?? this.license,
-      selfie: selfie ?? this.selfie,
+      selfie: clearSelfie ? null : (selfie ?? this.selfie),
     );
   }
 }

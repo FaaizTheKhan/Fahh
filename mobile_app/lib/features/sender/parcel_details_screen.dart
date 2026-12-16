@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart' show MapCamera, Marker;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/models/enums.dart';
 import '../../core/models/parcel_draft.dart';
+import '../../core/models/place.dart';
+import '../../core/providers/app_providers.dart';
 import '../../core/providers/parcel_providers.dart';
 import '../../core/theme/fahh_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
+import '../../shared/utils/feedback.dart';
 import '../../shared/widgets/address_search_field.dart';
 import '../../shared/widgets/fahh_app_bar.dart';
 import '../../shared/widgets/fahh_buttons.dart';
 import '../../shared/widgets/fahh_cards.dart';
+import '../../shared/widgets/fahh_map.dart';
 
 /// Screen 05 — Item / Parcel details (step 1 of 4).
 class ParcelDetailsScreen extends ConsumerStatefulWidget {
@@ -33,6 +39,11 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
   final _instructionsController = TextEditingController();
   String _category = ParcelCategories.parcels;
   String? _error;
+  List<LatLng> _routePoints = const [];
+  LatLng _mapCenter = const LatLng(24.8607, 67.0011);
+  bool _draggingPin = false;
+  bool _routing = false;
+  bool _locating = false;
 
   @override
   void initState() {
@@ -53,9 +64,160 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
       if (mounted) {
         setState(() {
           _category = draft.categoryHint;
+          _mapCenter =
+              draft.pickupPoint ??
+              draft.dropoffPoint ??
+              const LatLng(24.8607, 67.0011);
         });
       }
+      _refreshRoute();
     });
+  }
+
+  /// Fetches the OSRM route between pickup and drop-off and stores distance and
+  /// ETA in the parcel draft so the fare step prices the real route.
+  Future<void> _refreshRoute() async {
+    final draft = ref.read(parcelDraftProvider);
+    final pickup = draft.pickupPoint;
+    final dropoff = draft.dropoffPoint;
+    if (pickup == null || dropoff == null) {
+      if (mounted) setState(() => _routePoints = const []);
+      return;
+    }
+    setState(() => _routing = true);
+    try {
+      final route = await ref
+          .read(osrmServiceProvider)
+          .route([pickup, dropoff]);
+      if (!mounted) return;
+      setState(() => _routePoints = route.points);
+      ref
+          .read(parcelDraftProvider.notifier)
+          .update(
+            (d) => d.copyWith(
+              estimatedDistanceMeters: route.distanceMeters,
+              estimatedDurationSeconds: route.durationSeconds,
+            ),
+          );
+    } on Object {
+      if (mounted) setState(() => _routePoints = [pickup, dropoff]);
+    } finally {
+      if (mounted) setState(() => _routing = false);
+    }
+  }
+
+  Future<PlaceResult> _resolvePoint(LatLng point) async {
+    try {
+      final place = await ref.read(photonServiceProvider).reverse(point);
+      if (place != null) return place;
+    } on Object {
+      // Fall through to the coordinate label.
+    }
+    return PlaceResult(
+      label: 'Dropped pin',
+      lat: point.latitude,
+      lng: point.longitude,
+    );
+  }
+
+  /// Updates a pin's coordinates while it is being dragged.
+  void _movePin({required bool pickup, required LatLng point}) {
+    ref.read(parcelDraftProvider.notifier).update((d) {
+      final existing = pickup ? d.pickup : d.dropoff;
+      final place = existing == null
+          ? PlaceResult(
+              label: 'Dropped pin',
+              lat: point.latitude,
+              lng: point.longitude,
+            )
+          : PlaceResult(
+              label: existing.label,
+              name: existing.name,
+              street: existing.street,
+              city: existing.city,
+              state: existing.state,
+              postcode: existing.postcode,
+              country: existing.country,
+              lat: point.latitude,
+              lng: point.longitude,
+            );
+      return pickup
+          ? d.copyWith(
+              pickup: place,
+              pickupLabel: existing?.shortLabel ?? place.shortLabel,
+            )
+          : d.copyWith(
+              dropoff: place,
+              dropoffLabel: existing?.shortLabel ?? place.shortLabel,
+            );
+    });
+    if (_routePoints.isNotEmpty) {
+      setState(() => _routePoints = const []);
+    }
+  }
+
+  /// Reverse-geocodes the dropped pin and recalculates the route.
+  Future<void> _finishPinDrag({
+    required bool pickup,
+    required LatLng point,
+  }) async {
+    try {
+      final place = await _resolvePoint(point);
+      if (!mounted) return;
+      ref
+          .read(parcelDraftProvider.notifier)
+          .update(
+            (d) => pickup
+                ? d.copyWith(pickup: place, pickupLabel: place.shortLabel)
+                : d.copyWith(dropoff: place, dropoffLabel: place.shortLabel),
+          );
+      await _refreshRoute();
+    } finally {
+      if (mounted) setState(() => _draggingPin = false);
+    }
+  }
+
+  Future<void> _locateMe() async {
+    setState(() => _locating = true);
+    try {
+      final location = ref.read(locationServiceProvider);
+      final permission = await location.ensurePermission();
+      if (!permission.granted) {
+        if (mounted) {
+          showFahhSnack(
+            context,
+            permission.message ?? 'Location unavailable',
+            error: true,
+          );
+        }
+        return;
+      }
+      final point = await location.currentPoint();
+      final draft = ref.read(parcelDraftProvider);
+      if (draft.pickupPoint == null || draft.dropoffPoint == null) {
+        final isPickup = draft.pickupPoint == null;
+        final place = await _resolvePoint(point);
+        if (!mounted) return;
+        ref
+            .read(parcelDraftProvider.notifier)
+            .update(
+              (d) => isPickup
+                  ? d.copyWith(pickup: place, pickupLabel: place.shortLabel)
+                  : d.copyWith(
+                      dropoff: place,
+                      dropoffLabel: place.shortLabel,
+                    ),
+            );
+        setState(() => _mapCenter = point);
+        await _refreshRoute();
+      } else {
+        setState(() => _mapCenter = point);
+      }
+    } on Object catch (error) {
+      if (mounted) showFahhSnack(context, error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
   }
 
   @override
@@ -107,6 +269,12 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
     final draft = ref.watch(parcelDraftProvider);
     final theme = Theme.of(context);
     final isFood = draft.deliveryType == DeliveryType.foodExpress;
+    final pickupPoint = draft.pickupPoint;
+    final dropoffPoint = draft.dropoffPoint;
+    final fitPoints = <LatLng>[
+      if (pickupPoint != null) pickupPoint,
+      if (dropoffPoint != null) dropoffPoint,
+    ];
     return FahhStepScaffold(
       title: isFood ? 'Food details' : 'Item details',
       subtitle: isFood
@@ -268,35 +436,184 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
           ),
           const SizedBox(height: 20),
           const FahhSectionHeader(title: 'Route'),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(FahhRadii.lg),
+            child: SizedBox(
+              height: 220,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: FahhMapView(
+                      center: _mapCenter,
+                      zoom: 13.5,
+                      padding: 46,
+                      fitPoints: !_draggingPin && fitPoints.length >= 2
+                          ? fitPoints
+                          : const [],
+                      markers: [
+                        if (pickupPoint != null)
+                          Marker(
+                            point: pickupPoint,
+                            width: 52,
+                            height: 52,
+                            child: _DraggablePin(
+                              point: pickupPoint,
+                              pickup: true,
+                              onMoveStart: () {
+                                if (!_draggingPin) {
+                                  setState(() => _draggingPin = true);
+                                }
+                              },
+                              onMoved: (point) =>
+                                  _movePin(pickup: true, point: point),
+                              onMoveEnd: (point) =>
+                                  _finishPinDrag(pickup: true, point: point),
+                            ),
+                          ),
+                        if (dropoffPoint != null)
+                          Marker(
+                            point: dropoffPoint,
+                            width: 52,
+                            height: 52,
+                            child: _DraggablePin(
+                              point: dropoffPoint,
+                              pickup: false,
+                              onMoveStart: () {
+                                if (!_draggingPin) {
+                                  setState(() => _draggingPin = true);
+                                }
+                              },
+                              onMoved: (point) =>
+                                  _movePin(pickup: false, point: point),
+                              onMoveEnd: (point) =>
+                                  _finishPinDrag(pickup: false, point: point),
+                            ),
+                          ),
+                      ],
+                      polylines: [
+                        if (_routePoints.length >= 2)
+                          routePolyline(_routePoints)
+                        else if (pickupPoint != null && dropoffPoint != null)
+                          routePolyline(
+                            [pickupPoint, dropoffPoint],
+                            color: FahhColors.mutedSlate,
+                            width: 3,
+                          ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Material(
+                      color: FahhColors.daylightSurface,
+                      shape: const CircleBorder(),
+                      elevation: 2,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _locating ? null : _locateMe,
+                        child: Padding(
+                          padding: const EdgeInsets.all(9),
+                          child: _locating
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.my_location_rounded,
+                                  size: 20,
+                                  color: FahhColors.jetBlack,
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_routing)
+                    const Positioned(
+                      left: 10,
+                      bottom: 10,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: FahhColors.daylightSurface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(6),
+                          child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Tap to place a pin or drag either pin to adjust. Distances update '
+            'automatically for the fare estimate.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: FahhColors.mutedSlate,
+            ),
+          ),
+          const SizedBox(height: 10),
           AddressSearchField(
+            key: ValueKey(
+              'pickup-${draft.pickup?.lat}-${draft.pickup?.lng}',
+            ),
             label: 'Pickup',
             hint: 'Shop, kitchen or home',
             icon: Icons.storefront_outlined,
             initialValue: draft.pickupText,
-            onSelected: (place) => ref
-                .read(parcelDraftProvider.notifier)
-                .update(
-                  (d) => d.copyWith(
-                    pickup: place,
-                    pickupLabel: place.shortLabel,
-                  ),
-                ),
+            onSelected: (place) {
+              ref
+                  .read(parcelDraftProvider.notifier)
+                  .update(
+                    (d) => d.copyWith(
+                      pickup: place,
+                      pickupLabel: place.shortLabel,
+                    ),
+                  );
+              setState(() {
+                _draggingPin = false;
+                _mapCenter = place.point;
+                _routePoints = const [];
+              });
+              _refreshRoute();
+            },
           ),
           const SizedBox(height: 6),
           AddressSearchField(
+            key: ValueKey(
+              'dropoff-${draft.dropoff?.lat}-${draft.dropoff?.lng}',
+            ),
             label: 'Drop-off',
             hint: 'Where should the Captain deliver?',
             icon: Icons.location_on_outlined,
             initialValue: draft.dropoffText,
             bias: draft.pickupPoint,
-            onSelected: (place) => ref
-                .read(parcelDraftProvider.notifier)
-                .update(
-                  (d) => d.copyWith(
-                    dropoff: place,
-                    dropoffLabel: place.shortLabel,
-                  ),
-                ),
+            onSelected: (place) {
+              ref
+                  .read(parcelDraftProvider.notifier)
+                  .update(
+                    (d) => d.copyWith(
+                      dropoff: place,
+                      dropoffLabel: place.shortLabel,
+                    ),
+                  );
+              setState(() {
+                _draggingPin = false;
+                _mapCenter = place.point;
+                _routePoints = const [];
+              });
+              _refreshRoute();
+            },
           ),
           const SizedBox(height: 16),
           TextField(
@@ -432,6 +749,77 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Map pin that can be dragged to reposition pickup or drop-off. Uses the
+/// enclosing [MapCamera] to convert pan deltas into coordinates.
+class _DraggablePin extends StatefulWidget {
+  const _DraggablePin({
+    required this.point,
+    required this.pickup,
+    required this.onMoveStart,
+    required this.onMoved,
+    required this.onMoveEnd,
+  });
+
+  final LatLng point;
+  final bool pickup;
+  final VoidCallback onMoveStart;
+  final ValueChanged<LatLng> onMoved;
+  final ValueChanged<LatLng> onMoveEnd;
+
+  @override
+  State<_DraggablePin> createState() => _DraggablePinState();
+}
+
+class _DraggablePinState extends State<_DraggablePin> {
+  late LatLng _current;
+  bool _dragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _current = widget.point;
+  }
+
+  @override
+  void didUpdateWidget(covariant _DraggablePin oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_dragging) _current = widget.point;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanStart: (_) {
+        _dragging = true;
+        widget.onMoveStart();
+      },
+      onPanUpdate: (details) {
+        final anchor = camera.latLngToScreenOffset(_current);
+        final next = camera.screenOffsetToLatLng(anchor + details.delta);
+        _current = next;
+        widget.onMoved(next);
+      },
+      onPanEnd: (_) {
+        _dragging = false;
+        widget.onMoveEnd(_current);
+      },
+      onPanCancel: () {
+        _dragging = false;
+      },
+      child: FahhMapPin(
+        icon: widget.pickup
+            ? Icons.storefront_outlined
+            : Icons.location_on_outlined,
+        pickup: widget.pickup,
+        size: 42,
+        pulse: _dragging,
       ),
     );
   }

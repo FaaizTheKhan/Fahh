@@ -178,7 +178,58 @@ class _TrackingView extends ConsumerStatefulWidget {
   ConsumerState<_TrackingView> createState() => _TrackingViewState();
 }
 
-class _TrackingViewState extends ConsumerState<_TrackingView> {
+class _TrackingViewState extends ConsumerState<_TrackingView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _captainAnim;
+  LatLng? _fromPoint;
+  LatLng? _toPoint;
+  LatLng? _animatedPoint;
+
+  @override
+  void initState() {
+    super.initState();
+    _captainAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..addListener(_onAnimTick);
+  }
+
+  void _onAnimTick() {
+    final from = _fromPoint;
+    final to = _toPoint;
+    if (from == null || to == null) return;
+    final t = Curves.easeOutCubic.transform(_captainAnim.value);
+    setState(() {
+      _animatedPoint = LatLng(
+        from.latitude + (to.latitude - from.latitude) * t,
+        from.longitude + (to.longitude - from.longitude) * t,
+      );
+    });
+  }
+
+  void _animateCaptainTo(LatLng point) {
+    final current = _animatedPoint;
+    if (current == null) {
+      _animatedPoint = point;
+      _fromPoint = point;
+      _toPoint = point;
+      return;
+    }
+    if (current.latitude == point.latitude &&
+        current.longitude == point.longitude) {
+      return;
+    }
+    _fromPoint = current;
+    _toPoint = point;
+    _captainAnim.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _captainAnim.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -186,7 +237,21 @@ class _TrackingViewState extends ConsumerState<_TrackingView> {
     final live = captainId == null
         ? null
         : ref.watch(captainLocationProvider(captainId));
-    final captainPoint = live?.value?.point;
+    final livePoint = live?.value?.point;
+    if (captainId != null) {
+      ref.listen(captainLocationProvider(captainId), (previous, next) {
+        final point = next.value?.point;
+        if (point != null) _animateCaptainTo(point);
+      });
+    }
+    if (_animatedPoint == null && livePoint != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _animatedPoint == null) {
+          setState(() => _animateCaptainTo(livePoint));
+        }
+      });
+    }
+    final captainPoint = _animatedPoint ?? livePoint;
     final center = captainPoint ?? widget.parcel.pickupGeo;
     final pickupOtp = ref.watch(
       _parcelOtpProvider((
@@ -211,53 +276,91 @@ class _TrackingViewState extends ConsumerState<_TrackingView> {
             borderRadius: BorderRadius.circular(FahhRadii.lg),
             child: SizedBox(
               height: 230,
-              child: FahhMapView(
-                center: center,
-                zoom: 14.4,
-                interactive: false,
-                markers: [
-                  Marker(
-                    point: widget.parcel.pickupGeo,
-                    width: 46,
-                    height: 46,
-                    child: const FahhMapPin(
-                      icon: Icons.storefront_outlined,
-                      size: 34,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: FahhMapView(
+                      center: center,
+                      zoom: 14.4,
+                      interactive: false,
+                      markers: [
+                        Marker(
+                          point: widget.parcel.pickupGeo,
+                          width: 46,
+                          height: 46,
+                          child: const FahhMapPin(
+                            icon: Icons.storefront_outlined,
+                            size: 34,
+                          ),
+                        ),
+                        Marker(
+                          point: widget.parcel.dropoffGeo,
+                          width: 46,
+                          height: 46,
+                          child: const FahhMapPin(
+                            icon: Icons.location_on_outlined,
+                            pickup: false,
+                            size: 34,
+                          ),
+                        ),
+                        if (captainPoint != null)
+                          Marker(
+                            point: captainPoint,
+                            width: 54,
+                            height: 54,
+                            child: FahhMapPin(
+                              icon: Icons.two_wheeler,
+                              pickup: false,
+                              size: 36,
+                              pulse: true,
+                              badge: isPickedUp ? 'Drop' : 'Pickup',
+                            ),
+                          ),
+                      ],
+                      polylines: [
+                        routePolyline(
+                          [
+                            if (captainPoint != null) captainPoint,
+                            isPickedUp
+                                ? widget.parcel.dropoffGeo
+                                : widget.parcel.pickupGeo,
+                          ],
+                          color: FahhColors.goldenYellowRich,
+                        ),
+                      ],
                     ),
                   ),
-                  Marker(
-                    point: widget.parcel.dropoffGeo,
-                    width: 46,
-                    height: 46,
-                    child: const FahhMapPin(
-                      icon: Icons.location_on_outlined,
-                      pickup: false,
-                      size: 34,
-                    ),
-                  ),
-                  if (captainPoint != null)
-                    Marker(
-                      point: captainPoint,
-                      width: 54,
-                      height: 54,
-                      child: FahhMapPin(
-                        icon: Icons.two_wheeler,
-                        pickup: false,
-                        size: 36,
-                        pulse: true,
-                        badge: isPickedUp ? 'Drop' : 'Pickup',
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Material(
+                      color: FahhColors.daylightSurface,
+                      shape: const CircleBorder(),
+                      elevation: 2,
+                      child: Tooltip(
+                        message: 'Navigate in maps',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () {
+                            final target = isPickedUp
+                                ? widget.parcel.dropoffGeo
+                                : widget.parcel.pickupGeo;
+                            final label = isPickedUp
+                                ? widget.parcel.dropoffLabel
+                                : widget.parcel.pickupLabel;
+                            ExternalActions.navigateTo(target, label: label);
+                          },
+                          child: const Padding(
+                            padding: EdgeInsets.all(9),
+                            child: Icon(
+                              Icons.navigation_rounded,
+                              size: 20,
+                              color: FahhColors.jetBlack,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                ],
-                polylines: [
-                  routePolyline(
-                    [
-                      if (captainPoint != null) captainPoint,
-                      isPickedUp
-                          ? widget.parcel.dropoffGeo
-                          : widget.parcel.pickupGeo,
-                    ],
-                    color: FahhColors.goldenYellowRich,
                   ),
                 ],
               ),

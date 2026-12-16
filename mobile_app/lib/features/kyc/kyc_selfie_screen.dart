@@ -1,10 +1,11 @@
 import 'dart:io';
 
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/providers/kyc_providers.dart';
 import '../../core/theme/fahh_theme.dart';
@@ -21,29 +22,135 @@ class KycSelfieScreen extends ConsumerStatefulWidget {
   ConsumerState<KycSelfieScreen> createState() => _KycSelfieScreenState();
 }
 
-class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen> {
-  final ImagePicker _picker = ImagePicker();
-  XFile? _selfie;
+class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen>
+    with WidgetsBindingObserver {
+  CameraController? _cameraController;
   bool _busy = false;
   bool _submitting = false;
+  bool _cameraInitialized = false;
+  bool _initializing = true;
+  bool _permissionDenied = false;
   String? _error;
 
-  Future<void> _capture({bool gallery = false}) async {
-    setState(() => _busy = true);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initializeCamera();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cameraController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (kIsWeb) return;
+    final controller = _cameraController;
+    if (controller == null) return;
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      // Release the camera while backgrounded so other apps can use it.
+      setState(() {
+        _cameraController = null;
+        _cameraInitialized = false;
+      });
+      controller.dispose();
+    } else if (state == AppLifecycleState.resumed && !_cameraInitialized) {
+      _initializeCamera();
+    }
+  }
+
+  Future<void> _initializeCamera() async {
+    if (kIsWeb) {
+      if (mounted) setState(() => _initializing = false);
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _initializing = true;
+        _error = null;
+        _permissionDenied = false;
+      });
+    }
     try {
-      final file = await _picker.pickImage(
-        source: gallery ? ImageSource.gallery : ImageSource.camera,
-        preferredCameraDevice: CameraDevice.front,
-        imageQuality: 86,
-        maxWidth: 1400,
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _initializing = false;
+            _error = 'No camera found on this device.';
+          });
+        }
+        return;
+      }
+      CameraDescription? selected;
+      for (final camera in cameras) {
+        if (camera.lensDirection == CameraLensDirection.front) {
+          selected = camera;
+          break;
+        }
+      }
+      selected ??= cameras.first;
+      final controller = CameraController(
+        selected,
+        ResolutionPreset.medium,
+        enableAudio: false,
       );
-      if (file == null) return;
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _cameraController = controller;
+        _cameraInitialized = true;
+        _initializing = false;
+      });
+    } on CameraException catch (exception) {
+      final code = exception.code.toLowerCase();
+      final denied = code.contains('accessdenied') ||
+          code.contains('denied') ||
+          code.contains('restricted') ||
+          code.contains('permission');
+      if (mounted) {
+        setState(() {
+          _initializing = false;
+          _permissionDenied = denied;
+          _error = denied
+              ? 'Camera permission is required for a live selfie.'
+              : 'Could not start the camera: '
+                    '${exception.description ?? exception.code}';
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _initializing = false;
+          _error = humanizeError(error);
+        });
+      }
+    }
+  }
+
+  Future<void> _capture() async {
+    final controller = _cameraController;
+    if (controller == null || !_cameraInitialized || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final image = await controller.takePicture();
       if (!mounted) return;
       HapticFeedback.lightImpact();
-      setState(() => _selfie = file);
       ref
           .read(kycDraftProvider.notifier)
-          .update((draft) => draft.copyWith(selfie: file));
+          .update((draft) => draft.copyWith(selfie: image));
     } on Object catch (error) {
       if (mounted) setState(() => _error = humanizeError(error));
     } finally {
@@ -51,12 +158,19 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen> {
     }
   }
 
+  void _retake() {
+    HapticFeedback.selectionClick();
+    ref
+        .read(kycDraftProvider.notifier)
+        .update((draft) => draft.copyWith(clearSelfie: true));
+    setState(() => _error = null);
+  }
+
   Future<void> _submit() async {
     final draft = ref.read(kycDraftProvider);
     if (!draft.isReady) {
       setState(
-        () => _error =
-            'Upload your CNIC, licence and selfie before submitting.',
+        () => _error = 'Upload your CNIC, licence and selfie before submitting.',
       );
       return;
     }
@@ -81,7 +195,8 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final draft = ref.watch(kycDraftProvider);
-    final hasSelfie = _selfie != null && File(_selfie!.path).existsSync();
+    final hasSelfie = draft.selfie != null;
+    final cameraReady = _cameraInitialized && _cameraController != null;
 
     return Scaffold(
       appBar: AppBar(
@@ -110,62 +225,81 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (hasSelfie)
-                      Image.file(File(_selfie!.path), fit: BoxFit.cover)
-                    else
-                      Container(
-                        color: FahhColors.jetBlack,
-                        child: const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.face_retouching_natural_outlined,
-                              size: 64,
-                              color: FahhColors.goldenYellowExact,
-                            ),
-                            SizedBox(height: 12),
-                            Text(
-                              'Look straight and blink once.',
-                              style: TextStyle(
-                                color: FahhColors.daylightCanvas,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Remove hats, glasses and masks.',
-                              style: TextStyle(
-                                color: FahhColors.subtleGrey,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
+                    Container(color: FahhColors.jetBlack),
+                    if (hasSelfie && !kIsWeb)
+                      Image.file(
+                        File(draft.selfie!.path),
+                        fit: BoxFit.cover,
+                      )
+                    else if (cameraReady)
+                      ClipOval(
+                        child: SizedBox.expand(
+                          child: CameraPreview(_cameraController!),
                         ),
+                      )
+                    else
+                      _CameraStatus(
+                        initializing: _initializing,
+                        permissionDenied: _permissionDenied,
+                        error: _error,
+                        onRetry: _initializeCamera,
                       ),
-                    IgnorePointer(
-                      child: Center(
-                        child: FractionallySizedBox(
-                          widthFactor: 0.62,
-                          heightFactor: 0.78,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(120),
-                              border: Border.all(
-                                color: hasSelfie
-                                    ? FahhColors.successDark
-                                    : FahhColors.goldenYellowExact,
-                                width: 2.4,
+                    if (cameraReady && !hasSelfie)
+                      IgnorePointer(
+                        child: Center(
+                          child: FractionallySizedBox(
+                            widthFactor: 0.62,
+                            heightFactor: 0.78,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(120),
+                                border: Border.all(
+                                  color: FahhColors.goldenYellowExact,
+                                  width: 2.4,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
+                    if (hasSelfie)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: FahhColors.successDark,
+                            borderRadius: BorderRadius.circular(FahhRadii.pill),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                size: 13,
+                                color: Colors.white,
+                              ),
+                              SizedBox(width: 3),
+                              Text(
+                                'Selfie captured',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
-            if (_error != null) ...[
+            if (_error != null && (cameraReady || hasSelfie)) ...[
               const SizedBox(height: 10),
               Text(
                 _error!,
@@ -181,47 +315,54 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _capture(gallery: true),
-                  icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: const Text('Gallery'),
-                ),
-                const SizedBox(width: 12),
-                FahhPressable(
-                  onTap: _busy ? null : _capture,
-                  child: Container(
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      color: FahhColors.goldenYellowExact,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: FahhColors.jetBlack, width: 3),
-                    ),
-                    child: _busy
-                        ? const Padding(
-                            padding: EdgeInsets.all(20),
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: FahhColors.jetBlack,
+                if (!hasSelfie) ...[
+                  FahhPressable(
+                    onTap: (_busy || !cameraReady) ? null : _capture,
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        color: cameraReady
+                            ? FahhColors.goldenYellowExact
+                            : FahhColors.subtleGrey,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: FahhColors.jetBlack,
+                          width: 3,
+                        ),
+                      ),
+                      child: _busy
+                          ? const Padding(
+                              padding: EdgeInsets.all(20),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: FahhColors.jetBlack,
+                              ),
+                            )
+                          : Icon(
+                              Icons.camera_front_rounded,
+                              size: 28,
+                              color: cameraReady
+                                  ? FahhColors.jetBlack
+                                  : FahhColors.mutedSlate,
                             ),
-                          )
-                        : const Icon(
-                            Icons.camera_front_rounded,
-                            size: 28,
-                            color: FahhColors.jetBlack,
-                          ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                TextButton(
-                  onPressed: hasSelfie
-                      ? () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _selfie = null);
-                        }
-                      : null,
-                  child: const Text('Retake'),
-                ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Capture live selfie',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: FahhColors.mutedSlate,
+                    ),
+                  ),
+                ] else
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _retake,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Retake'),
+                  ),
               ],
             ),
             const SizedBox(height: 14),
@@ -237,13 +378,19 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  _CheckRow(label: 'CNIC front', done: draft.cnicFront != null),
-                  _CheckRow(label: 'CNIC back', done: draft.cnicBack != null),
+                  _CheckRow(
+                    label: 'CNIC front',
+                    done: draft.cnicFront != null,
+                  ),
+                  _CheckRow(
+                    label: 'CNIC back',
+                    done: draft.cnicBack != null,
+                  ),
                   _CheckRow(
                     label: 'Driving licence',
                     done: draft.license != null,
                   ),
-                  _CheckRow(label: 'Live selfie', done: _selfie != null),
+                  _CheckRow(label: 'Live selfie', done: hasSelfie),
                 ],
               ),
             ),
@@ -267,6 +414,7 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen> {
             ),
             const SizedBox(height: 8),
             Text(
+              'Look straight and blink once. Remove hats, glasses and masks. '
               'Submitting shares these documents only with the FAHH review '
               'desk. You stay in Sender mode until approval.',
               textAlign: TextAlign.center,
@@ -274,6 +422,64 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen> {
                 color: FahhColors.textMuted,
                 height: 1.4,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CameraStatus extends StatelessWidget {
+  const _CameraStatus({
+    required this.initializing,
+    required this.permissionDenied,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final bool initializing;
+  final bool permissionDenied;
+  final String? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (initializing) {
+      return const Center(
+        child: CircularProgressIndicator(
+          strokeWidth: 2.6,
+          valueColor: AlwaysStoppedAnimation(FahhColors.goldenYellowExact),
+        ),
+      );
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              permissionDenied
+                  ? Icons.no_photography_outlined
+                  : Icons.face_retouching_natural_outlined,
+              size: 56,
+              color: FahhColors.goldenYellowExact,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              error ?? 'Look straight and blink once.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: FahhColors.daylightCanvas,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(permissionDenied ? 'Retry permission' : 'Retry camera'),
             ),
           ],
         ),

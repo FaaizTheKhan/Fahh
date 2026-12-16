@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -40,11 +41,19 @@ class _FahhMapViewState extends State<FahhMapView> {
   void initState() {
     super.initState();
     _lastCenter = widget.center;
+    if (widget.fitPoints.length >= 2) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fitToPoints());
+    }
   }
 
   @override
   void didUpdateWidget(covariant FahhMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final pointsChanged = !listEquals(oldWidget.fitPoints, widget.fitPoints);
+    if (pointsChanged && widget.fitPoints.length >= 2) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fitToPoints());
+      return;
+    }
     final moved =
         _lastCenter.latitude != widget.center.latitude ||
         _lastCenter.longitude != widget.center.longitude;
@@ -54,6 +63,27 @@ class _FahhMapViewState extends State<FahhMapView> {
         if (!mounted) return;
         _controller.move(widget.center, widget.zoom);
       });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _fitToPoints() {
+    if (!mounted || widget.fitPoints.length < 2) return;
+    try {
+      _controller.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds.fromPoints(widget.fitPoints),
+          padding: EdgeInsets.all(widget.padding > 0 ? widget.padding : 48),
+        ),
+      );
+    } on Object {
+      // The map may not have completed its first layout yet; the next rebuild
+      // or interaction will recover.
     }
   }
 

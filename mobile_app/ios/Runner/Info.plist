@@ -43,6 +43,10 @@
 		<string>FAHH uses your location to find nearby routes, track active deliveries, and generate live trip links.</string>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 		<string>FAHH uses your location while a delivery is active so the Sender and Safety desk can track the trip.</string>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>location</string>
+		</array>
 		<key>UIApplicationSceneManifest</key>
 		<dict>
 			<key>UIApplicationSupportsMultipleScenes</key>

@@ -64,7 +64,9 @@ class ParcelDraft {
       recipientName.trim().length >= 2 &&
       recipientPhone.trim().length >= 9 &&
       hasRoute;
-  bool get hasPhoto => (preSealPhotoPath ?? '').isNotEmpty;
+  bool get hasPhoto =>
+      (preSealPhotoPath ?? '').isNotEmpty ||
+      (localPreviewPath ?? '').isNotEmpty;
   bool get isReadyToBroadcast =>
       isDetailsComplete && hasPhoto && safetyAccepted && hasRoute;
 

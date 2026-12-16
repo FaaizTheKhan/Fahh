@@ -1,17 +1,18 @@
 import 'dart:io';
 
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../core/providers/parcel_providers.dart';
 import '../../core/theme/fahh_theme.dart';
 import '../../shared/widgets/fahh_app_bar.dart';
 import '../../shared/widgets/fahh_buttons.dart';
 
-/// Screen 06 — mandatory pre-seal photo.
+/// Screen 06 — mandatory pre-seal photo (step 2 of 4).
 class PreSealCameraScreen extends ConsumerStatefulWidget {
   const PreSealCameraScreen({super.key});
 
@@ -20,36 +21,148 @@ class PreSealCameraScreen extends ConsumerStatefulWidget {
       _PreSealCameraScreenState();
 }
 
-class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen> {
-  final ImagePicker _picker = ImagePicker();
+class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen>
+    with WidgetsBindingObserver {
   String? _path;
   bool _busy = false;
+  bool _cameraInitialized = false;
+  bool _initializing = true;
+  bool _permissionDenied = false;
   String? _error;
+  CameraController? _cameraController;
 
-  Future<void> _capture(ImageSource source) async {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _initializeCamera();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cameraController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (kIsWeb) return;
+    final controller = _cameraController;
+    if (controller == null) return;
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      setState(() {
+        _cameraController = null;
+        _cameraInitialized = false;
+      });
+      controller.dispose();
+    } else if (state == AppLifecycleState.resumed && !_cameraInitialized) {
+      _initializeCamera();
+    }
+  }
+
+  Future<void> _initializeCamera() async {
+    if (kIsWeb) {
+      if (mounted) setState(() => _initializing = false);
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _initializing = true;
+        _error = null;
+        _permissionDenied = false;
+      });
+    }
+    try {
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _initializing = false;
+            _error = 'No camera found on this device.';
+          });
+        }
+        return;
+      }
+      CameraDescription? selected;
+      for (final camera in cameras) {
+        if (camera.lensDirection == CameraLensDirection.back) {
+          selected = camera;
+          break;
+        }
+      }
+      selected ??= cameras.first;
+      final controller = CameraController(
+        selected,
+        ResolutionPreset.medium,
+        enableAudio: false,
+      );
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _cameraController = controller;
+        _cameraInitialized = true;
+        _initializing = false;
+      });
+    } on CameraException catch (exception) {
+      final code = exception.code.toLowerCase();
+      final denied = code.contains('accessdenied') ||
+          code.contains('denied') ||
+          code.contains('restricted') ||
+          code.contains('permission');
+      if (mounted) {
+        setState(() {
+          _initializing = false;
+          _permissionDenied = denied;
+          _error = denied
+              ? 'Camera permission is required to take the pre-seal photo.'
+              : 'Could not start the camera: '
+                    '${exception.description ?? exception.code}';
+        });
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        setState(() {
+          _initializing = false;
+          _error = error.toString();
+        });
+      }
+    }
+  }
+
+  Future<void> _takePhoto() async {
+    final controller = _cameraController;
+    if (controller == null || !_cameraInitialized || _busy) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     HapticFeedback.mediumImpact();
     try {
-      final file = await _picker.pickImage(
-        source: source,
-        imageQuality: 82,
-        maxWidth: 1600,
-        preferredCameraDevice: CameraDevice.rear,
-      );
-      if (file == null) return;
+      final image = await controller.takePicture();
       if (!mounted) return;
-      setState(() => _path = file.path);
+      setState(() => _path = image.path);
       ref
           .read(parcelDraftProvider.notifier)
-          .update((draft) => draft.copyWith(localPreviewPath: file.path));
+          .update((draft) => draft.copyWith(localPreviewPath: image.path));
     } on Object catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _retake() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _path = null;
+      _error = null;
+    });
   }
 
   void _usePhoto() {
@@ -61,21 +174,26 @@ class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final cameraReady = _cameraInitialized && _cameraController != null;
+    final hasPhoto = _path != null;
+
     return FahhStepScaffold(
       title: 'Pre-seal capture',
       subtitle:
           'Photograph the item before sealing. This baseline protects both you '
           'and the Captain if anything is disputed.',
       bottom: FahhPrimaryButton(
-        label: _path == null ? 'Take a photo to continue' : 'Use this photo',
-        icon: _path == null ? Icons.camera_alt_outlined : Icons.check_rounded,
-        onPressed: _path == null ? null : _usePhoto,
+        label: hasPhoto ? 'Use photo & continue' : 'Take a photo to continue',
+        icon: hasPhoto ? Icons.check_rounded : Icons.camera_alt_outlined,
+        onPressed: hasPhoto
+            ? _usePhoto
+            : (cameraReady && !_busy ? _takePhoto : null),
       ),
       child: Column(
         children: [
-          FahhStepIndicator(
+          const FahhStepIndicator(
             current: 1,
-            labels: const ['Details', 'Seal', 'Declare', 'Fare'],
+            labels: ['Details', 'Seal', 'Declare', 'Fare'],
           ),
           const SizedBox(height: 18),
           AspectRatio(
@@ -85,48 +203,27 @@ class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (_path != null && File(_path!).existsSync())
+                  Container(color: FahhColors.jetBlack),
+                  if (hasPhoto && !kIsWeb)
                     Image.file(File(_path!), fit: BoxFit.cover)
+                  else if (cameraReady)
+                    CameraPreview(_cameraController!)
                   else
-                    Container(
-                      color: FahhColors.jetBlack,
-                      child: const Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.inventory_2_outlined,
-                            size: 54,
-                            color: FahhColors.goldenYellowExact,
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            'Center the sealed item in the frame',
-                            style: TextStyle(
-                              color: FahhColors.daylightCanvas,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Ensure lighting is even and labels are visible.',
-                            style: TextStyle(
-                              color: FahhColors.subtleGrey,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ],
+                    _CameraStatus(
+                      initializing: _initializing,
+                      permissionDenied: _permissionDenied,
+                      error: _error,
+                      onRetry: _initializeCamera,
+                    ),
+                  if (!hasPhoto && cameraReady)
+                    IgnorePointer(
+                      child: CustomPaint(
+                        painter: _CornerBracketsPainter(
+                          color: FahhColors.goldenYellowExact,
+                        ),
                       ),
                     ),
-                  IgnorePointer(
-                    child: CustomPaint(
-                      painter: _CornerBracketsPainter(
-                        color: _path == null
-                            ? FahhColors.goldenYellowExact
-                            : FahhColors.successDark,
-                      ),
-                    ),
-                  ),
-                  if (_path != null)
+                  if (hasPhoto)
                     Positioned(
                       top: 10,
                       right: 10,
@@ -163,7 +260,7 @@ class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen> {
               ),
             ),
           ),
-          if (_error != null) ...[
+          if (_error != null && (cameraReady || hasPhoto)) ...[
             const SizedBox(height: 10),
             Text(
               _error!,
@@ -174,54 +271,69 @@ class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen> {
             ),
           ],
           const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _capture(ImageSource.gallery),
-                icon: const Icon(Icons.photo_library_outlined, size: 18),
-                label: const Text('Gallery'),
-              ),
-              const SizedBox(width: 12),
-              FahhPressable(
-                onTap: _busy ? null : () => _capture(ImageSource.camera),
-                child: Container(
-                  width: 68,
-                  height: 68,
-                  decoration: BoxDecoration(
-                    color: FahhColors.goldenYellowExact,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: FahhColors.jetBlack, width: 3),
-                    boxShadow: FahhShadows.consumerCard,
-                  ),
-                  child: _busy
-                      ? const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: FahhColors.jetBlack,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.camera_alt_rounded,
-                          size: 28,
-                          color: FahhColors.jetBlack,
-                        ),
+          if (hasPhoto)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _retake,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Retake'),
                 ),
-              ),
-              const SizedBox(width: 12),
-              TextButton(
-                onPressed: _path == null
-                    ? null
-                    : () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _path = null);
-                      },
-                child: const Text('Retake'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
+                const SizedBox(width: 12),
+                FilledButton.icon(
+                  onPressed: _usePhoto,
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: const Text('Use photo & continue'),
+                ),
+              ],
+            )
+          else
+            Column(
+              children: [
+                FahhPressable(
+                  onTap: (_busy || !cameraReady) ? null : _takePhoto,
+                  child: Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: cameraReady
+                          ? FahhColors.goldenYellowExact
+                          : FahhColors.subtleGrey,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: FahhColors.jetBlack,
+                        width: 3,
+                      ),
+                      boxShadow: FahhShadows.consumerCard,
+                    ),
+                    child: _busy
+                        ? const Padding(
+                            padding: EdgeInsets.all(20),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              color: FahhColors.jetBlack,
+                            ),
+                          )
+                        : Icon(
+                            Icons.camera_alt_rounded,
+                            size: 28,
+                            color: cameraReady
+                                ? FahhColors.jetBlack
+                                : FahhColors.mutedSlate,
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Center the sealed item in the frame',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: FahhColors.mutedSlate,
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 12),
           Text(
             'FAHH stores this photo privately. Only you and the Captain assigned '
             'to the parcel can open it.',
@@ -232,6 +344,64 @@ class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CameraStatus extends StatelessWidget {
+  const _CameraStatus({
+    required this.initializing,
+    required this.permissionDenied,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final bool initializing;
+  final bool permissionDenied;
+  final String? error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (initializing) {
+      return const Center(
+        child: CircularProgressIndicator(
+          strokeWidth: 2.6,
+          valueColor: AlwaysStoppedAnimation(FahhColors.goldenYellowExact),
+        ),
+      );
+    }
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              permissionDenied
+                  ? Icons.no_photography_outlined
+                  : Icons.inventory_2_outlined,
+              size: 54,
+              color: FahhColors.goldenYellowExact,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              error ?? 'Center the sealed item in the frame',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: FahhColors.daylightCanvas,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(permissionDenied ? 'Retry permission' : 'Retry camera'),
+            ),
+          ],
+        ),
       ),
     );
   }

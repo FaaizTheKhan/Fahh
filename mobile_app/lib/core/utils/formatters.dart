@@ -63,6 +63,11 @@ abstract final class FahhFormat {
     return '+$code$national';
   }
 
+  /// Normalise an email address: trim whitespace and lowercase.
+  static String normaliseEmail(String raw) {
+    return raw.trim().toLowerCase();
+  }
+
   static String maskPhone(String? phone) {
     if (phone == null || phone.isEmpty) return '—';
     final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');

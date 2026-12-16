@@ -51,7 +51,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     }
 
     try {
-      final profile = await ref.read(profileProvider.future);
+      final profile = await ref
+          .read(profileProvider.future)
+          .timeout(const Duration(seconds: 6));
       if (!mounted) return;
       context.go(
         profile != null && profile.isProfileComplete
@@ -75,116 +77,131 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           behavior: HitTestBehavior.opaque,
           onTap: _continue,
           child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-              child: Column(
-                children: [
-                  const Spacer(flex: 2),
-                  FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: _controller,
-                      curve: const Interval(0, 0.7, curve: Curves.easeOut),
-                    ),
-                    child: ScaleTransition(
-                      scale: Tween<double>(begin: 0.92, end: 1).animate(
-                        CurvedAnimation(
-                          parent: _controller,
-                          curve: Curves.easeOutBack,
-                        ),
-                      ),
-                      child: Image.asset(
-                        FahhBrandingConfig.splashArtworkAssetPath,
-                        height: 210,
-                        fit: BoxFit.contain,
-                        semanticLabel: 'FAHH scooter emblem',
-                        errorBuilder: (context, error, stack) => Image.asset(
-                          FahhBrandingConfig.logoAssetPath,
-                          height: 210,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    FahhBrandingConfig.brandName,
-                    style: FahhTypography.wordmarkStyle(
-                      color: FahhBrandingConfig.splashInk,
-                      fontSize: 62,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(0, 0.4),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(
-                        parent: _controller,
-                        curve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
-                      ),
-                    ),
-                    child: FadeTransition(
+            child: Center(
+              child: SizedBox.expand(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Spacer(flex: 2),
+                    FadeTransition(
                       opacity: CurvedAnimation(
                         parent: _controller,
-                        curve: const Interval(0.25, 1),
+                        curve: const Interval(0, 0.7, curve: Curves.easeOut),
                       ),
-                      child: Text(
-                        FahhBrandingConfig.splashTagline,
-                        textAlign: TextAlign.center,
-                        style: FahhTypography.taglineStyle(
-                          color: FahhBrandingConfig.splashInk,
-                          fontSize: 15,
-                        ).copyWith(letterSpacing: 1.2),
-                      ),
-                    ),
-                  ),
-                  const Spacer(flex: 3),
-                  if (!AppConfig.isSupabaseConfigured)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: FahhColors.jetBlack.withValues(alpha: 0.16),
-                        ),
-                      ),
-                      child: const Text(
-                        'Supabase is not configured. Add SUPABASE_URL and '
-                        'SUPABASE_PUBLISHABLE_KEY to connect FAHH.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: FahhColors.jetBlack,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: 34,
-                    height: 34,
-                    child: reduceMotion
-                        ? const _SplashDot()
-                        : const CircularProgressIndicator(
-                            strokeWidth: 2.6,
-                            valueColor: AlwaysStoppedAnimation(
-                              FahhColors.jetBlack,
-                            ),
-                            backgroundColor: Color(0x33FFFFFF),
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.92, end: 1).animate(
+                          CurvedAnimation(
+                            parent: _controller,
+                            curve: Curves.easeOutBack,
                           ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Tap to continue',
-                    style: TextStyle(
-                      color: FahhColors.jetBlack.withValues(alpha: 0.6),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                        ),
+                        child: Image.asset(
+                          FahhBrandingConfig.splashArtworkAssetPath,
+                          height: 210,
+                          fit: BoxFit.contain,
+                          semanticLabel: 'FAHH scooter emblem',
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 14),
+                    // FAHH wordmark — rendered only once, below the scooter logo.
+                    Text(
+                      'FAHH',
+                      style: FahhTypography.wordmarkStyle(
+                        color: FahhBrandingConfig.splashInk,
+                        fontSize: 62,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.4),
+                        end: Offset.zero,
+                      ).animate(
+                        CurvedAnimation(
+                          parent: _controller,
+                          curve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
+                        ),
+                      ),
+                      child: FadeTransition(
+                        opacity: CurvedAnimation(
+                          parent: _controller,
+                          curve: const Interval(0.25, 1),
+                        ),
+                        child: Text(
+                          FahhBrandingConfig.splashTagline,
+                          textAlign: TextAlign.center,
+                          style: FahhTypography.taglineStyle(
+                            color: FahhBrandingConfig.splashInk,
+                            fontSize: 15,
+                          ).copyWith(letterSpacing: 1.2),
+                        ),
+                      ),
+                    ),
+                    const Spacer(flex: 3),
+                    if (!AppConfig.isSupabaseConfigured)
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: FahhColors.jetBlack.withValues(alpha: 0.16),
+                          ),
+                        ),
+                        child: const Text(
+                          'Supabase is not configured. Add SUPABASE_URL and '
+                          'SUPABASE_PUBLISHABLE_KEY to connect FAHH.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: FahhColors.jetBlack,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    // Loading spinner with guaranteed timeout fallback.
+                    SizedBox(
+                      width: 34,
+                      height: 34,
+                      child: reduceMotion
+                          ? const _SplashDot()
+                          : const CircularProgressIndicator(
+                              strokeWidth: 2.6,
+                              valueColor: AlwaysStoppedAnimation(
+                                FahhColors.jetBlack,
+                              ),
+                              backgroundColor: Color(0x33FFFFFF),
+                            ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Full-width tap prompt — tap once initialization finishes.
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton(
+                        onPressed: _navigating || !mounted
+                            ? null
+                            : _continue,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 8,
+                          ),
+                        ),
+                        child: Text(
+                          'Tap to continue',
+                          style: TextStyle(
+                            color: FahhColors.jetBlack.withValues(alpha: 0.6),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

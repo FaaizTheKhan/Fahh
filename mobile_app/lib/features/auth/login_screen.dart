@@ -15,6 +15,9 @@ import '../../shared/utils/feedback.dart';
 import '../../shared/widgets/fahh_app_bar.dart';
 import '../../shared/widgets/fahh_buttons.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, OtpType;
+
 /// Screen 02 — phone/email + OTP login. No passwords, no Google keys.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -38,7 +41,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   bool _codeSent = false;
   String _destination = '';
   String _channel = 'phone';
-  bool _showPasswordMode = false;
   String? _error;
   int _secondsLeft = 0;
   Timer? _timer;
@@ -82,10 +84,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   String get _normalisedPhone =>
-      FahhFormat.normalisePhone(_countryCode, _phoneController.text);
+      Validators.normalisePhoneNational(_phoneController.text);
+
+  String get _normalisedEmail => Validators.normaliseEmail(_emailController.text);
 
   Future<void> _sendCode() async {
-    final isPhone = _tabs.index == 0;
+    final isPhone = _codeSent ? _channel == 'phone' : _tabs.index == 0;
     final error = isPhone
         ? Validators.phoneNational(_phoneController.text)
         : Validators.email(_emailController.text);
@@ -101,11 +105,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     try {
       final auth = ref.read(authRepositoryProvider);
       if (isPhone) {
-        await auth.sendPhoneOtp(_normalisedPhone);
-        _destination = FahhFormat.maskPhone(_normalisedPhone);
+        final normalized = _normalisedPhone;
+        await auth.sendPhoneOtp(normalized);
+        _destination = FahhFormat.maskPhone(normalized);
       } else {
-        await auth.sendEmailOtp(_emailController.text.trim());
-        _destination = _emailController.text.trim().toLowerCase();
+        final email = _normalisedEmail;
+        await auth.sendEmailOtp(email, shouldCreateUser: true);
+        _destination = email;
       }
       if (!mounted) return;
       setState(() {
@@ -128,9 +134,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   }
 
   Future<void> _signInWithPassword() async {
-    final email = _emailController.text.trim();
+    final email = _normalisedEmail;
     final password = _passwordController.text;
-    if (email.isEmpty || !email.contains('@')) {
+    if (email.isEmpty || Validators.email(email) != null) {
       setState(() => _error = 'Enter a valid email address.');
       return;
     }
@@ -144,19 +150,49 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     });
     HapticFeedback.lightImpact();
     try {
-      await ref.read(authRepositoryProvider).signInWithPassword(
-            email: email,
-            password: password,
-          );
+      final auth = ref.read(authRepositoryProvider);
+      await auth.signInWithPassword(email: email, password: password);
       if (!mounted) return;
-      final profile = await ref.read(profileProvider.future);
-      if (!mounted) return;
-      if (profile != null && profile.isProfileComplete) {
-        context.go('/home');
-      } else {
-        context.go('/profile-setup');
+      try {
+        await auth.syncProfile(email: email);
+      } on Object {
+        // The database trigger may already have created the profile row.
       }
-    } catch (error) {
+      if (!mounted) return;
+      try {
+        final profile = await ref.read(profileProvider.future);
+        if (!mounted) return;
+        context.go(
+          profile != null && profile.isProfileComplete
+              ? '/app/home'
+              : '/profile-setup',
+        );
+      } on Object {
+        if (mounted) context.go('/profile-setup');
+      }
+    } on AuthException catch (error) {
+      final message = error.message.toLowerCase();
+      if (message.contains('email not confirmed') ||
+          message.contains('not confirmed')) {
+        // Unconfirmed address: resend the signup OTP and open the code step.
+        try {
+          await ref.read(authRepositoryProvider).resendEmailOtp(email);
+        } on Object {
+          // Ignore resend cooldowns; the OTP screen still lets them retry.
+        }
+        if (!mounted) return;
+        setState(() {
+          _codeSent = true;
+          _channel = 'email';
+          _destination = email;
+          _otpController.clear();
+          _error = 'Confirm your email with the 6-digit code we sent.';
+        });
+        _startCountdown();
+        return;
+      }
+      if (mounted) setState(() => _error = humanizeError(error));
+    } on Object catch (error) {
       if (mounted) {
         setState(() => _error = humanizeError(error));
       }
@@ -186,9 +222,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         );
       } else {
         await auth.verifyEmailOtp(
-          email: _emailController.text.trim(),
+          email: _normalisedEmail,
           token: _otpController.text.trim(),
+          type: OtpType.email,
         );
+      }
+      try {
+        await auth.syncProfile(
+          email: _channel == 'email' ? _normalisedEmail : null,
+          phone: _channel == 'phone' ? _normalisedPhone : null,
+        );
+      } on Object {
+        // Profile row is triggered by auth.users; sync is best-effort.
       }
       HapticFeedback.mediumImpact();
       if (!mounted) return;
@@ -204,7 +249,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         if (mounted) context.go('/profile-setup');
       }
     } on Object catch (error) {
-      HapticFeedback.heavyImpact();
       if (mounted) setState(() => _error = humanizeError(error));
     } finally {
       if (mounted) setState(() => _verifying = false);
@@ -325,8 +369,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   isExpanded: true,
                   items: const [
                     DropdownMenuItem(value: '+92', child: Text('+92 PK')),
-                    DropdownMenuItem(value: '+971', child: Text('+971 AE')),
-                    DropdownMenuItem(value: '+44', child: Text('+44 UK')),
                   ],
                   onChanged: (value) {
                     if (value != null) setState(() => _countryCode = value);
@@ -357,10 +399,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Email address',
               hintText: 'you@example.com',
               prefixIcon: Icon(Icons.alternate_email_rounded, size: 20),
+              errorText: _emailValidatorError,
             ),
             onSubmitted: (_) => _sendCode(),
           ),
@@ -382,35 +425,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           loading: _sending,
           onPressed: _sendCode,
         ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  labelText: 'Password (for password login)',
-                  hintText: 'Enter password',
-                  prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
-                ),
-                onSubmitted: (_) => _signingInPassword ? null : _signInWithPassword(),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: _signingInPassword ? null : _signInWithPassword,
-                  child: _signingInPassword
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Sign in with password'),
-                ),
-              ),
+        const SizedBox(height: 16),
+        if (!_codeSent) ...[
+          TextField(
+            controller: _passwordController,
+            obscureText: true,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'Password (for password login)',
+              hintText: 'Enter password',
+              prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
+            ),
+            onSubmitted: (_) => _signingInPassword ? null : _signInWithPassword(),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: _signingInPassword ? null : _signInWithPassword,
+              child: _signingInPassword
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Sign in with password'),
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         Text(
-          'By continuing you agree to FAHH’s safety rules and privacy policy. '
+          'By continuing you agree to FAHH\'s safety rules and privacy policy. '
           'We never share your number with other users.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodySmall?.copyWith(
@@ -456,6 +501,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   : Icons.alternate_email_rounded,
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Code sent to: $_destination',
+          style: const TextStyle(
+            color: FahhColors.jetBlack,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 8),
         TextField(
@@ -529,6 +583,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         ),
       ],
     );
+  }
+
+  String? get _emailValidatorError {
+    final email = _normalisedEmail;
+    if (email.isEmpty) return 'Enter your email address';
+    if (Validators.email(email) != null) return 'Enter a valid email address';
+    return null;
   }
 }
 
