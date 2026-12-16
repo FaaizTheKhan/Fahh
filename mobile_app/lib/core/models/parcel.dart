@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 
+import '../config/app_config.dart';
 import '../utils/geo_utils.dart';
 import 'enums.dart';
 
@@ -69,10 +70,10 @@ class Parcel {
       dropoffLabel: (map['dropoff_label'] as String?) ?? 'Drop-off',
       pickupGeo:
           GeoCodec.decodePoint(map['pickup_geo']) ??
-          const LatLng(24.8607, 67.0011),
+          const LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
       dropoffGeo:
           GeoCodec.decodePoint(map['dropoff_geo']) ??
-          const LatLng(24.8607, 67.0011),
+          const LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
       category: map['category'] as String?,
       weightTier: map['weight_tier'] as String?,
       declaredValue: _double(map['declared_value']),

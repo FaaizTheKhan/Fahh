@@ -72,21 +72,22 @@ abstract final class AppConfig {
   // Free OpenStreetMap stack (no Google Maps keys anywhere)
   // ---------------------------------------------------------------------------
 
-  /// CartoDB Positron — Sender Daylight Light.
+  /// OpenStreetMap standard street tiles — free, no API key, no watermark.
+  ///
+  /// The Captain dark theme is produced locally by filtering these tiles in
+  /// [FahhMapView], so both modes always render real street data from the same
+  /// reliable source.
   static const String lightTileUrl =
-      'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+  static const String darkTileUrl = lightTileUrl;
+  static const String tileFallbackUrl =
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-  /// CartoDB Dark Matter — Captain Stealth Dark.
-  static const String darkTileUrl =
-      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-
-  static const List<String> tileSubdomains = ['a', 'b', 'c', 'd'];
+  static const List<String> tileSubdomains = ['a', 'b', 'c'];
 
   static const String osmAttribution = 'OpenStreetMap contributors';
-  static const String cartoAttribution = 'CARTO';
   static const String osmCopyrightUrl =
       'https://www.openstreetmap.org/copyright';
-  static const String cartoAttributionUrl = 'https://carto.com/attributions';
 
   /// Photon (Komoot) — free, no-key geocoding and autocomplete.
   static const String photonBaseUrl = 'https://photon.komoot.io';
@@ -107,9 +108,10 @@ abstract final class AppConfig {
   // Product defaults
   // ---------------------------------------------------------------------------
 
-  /// Karachi, Pakistan — used until the device grants location access.
-  static const double defaultLat = 24.8607;
-  static const double defaultLng = 67.0011;
+  /// Geographic centre of Pakistan — used until the device grants location
+  /// access, so the map is never biased toward a single city.
+  static const double defaultLat = 30.3753;
+  static const double defaultLng = 69.3451;
 
   static const String emergencyNumber = '1122';
   static const String supportPhone = '+9221113244';
@@ -130,13 +132,33 @@ abstract final class AppConfig {
 
   static String get kycBucket => _envKycBucket ?? defaultKycBucket;
 
-  /// Default city centers offered during profile setup.
+  /// Nationwide city centres offered during profile setup.
   static const Map<String, ({double lat, double lng})> cities = {
     'Karachi': (lat: 24.8607, lng: 67.0011),
     'Lahore': (lat: 31.5204, lng: 74.3587),
     'Islamabad': (lat: 33.6844, lng: 73.0479),
     'Rawalpindi': (lat: 33.5651, lng: 73.0169),
-    'Peshawar': (lat: 34.0151, lng: 71.5249),
+    'Faisalabad': (lat: 31.4504, lng: 73.1350),
+    'Gujranwala': (lat: 32.1877, lng: 74.1945),
     'Multan': (lat: 30.1575, lng: 71.5249),
+    'Peshawar': (lat: 34.0151, lng: 71.5249),
+    'Hyderabad': (lat: 25.3960, lng: 68.3578),
+    'Quetta': (lat: 30.1798, lng: 66.9750),
+    'Sialkot': (lat: 32.4945, lng: 74.5229),
+    'Bahawalpur': (lat: 29.3956, lng: 71.6836),
+    'Sargodha': (lat: 32.0836, lng: 72.6711),
+    'Sukkur': (lat: 27.7052, lng: 68.8574),
+    'Larkana': (lat: 27.5600, lng: 68.2264),
+    'Sheikhupura': (lat: 31.7131, lng: 73.9783),
+    'Jhelum': (lat: 32.9425, lng: 73.7257),
+    'Mardan': (lat: 34.1989, lng: 72.0231),
+    'Kasur': (lat: 31.1174, lng: 74.4503),
+    'Okara': (lat: 30.8138, lng: 73.4534),
+    'Sahiwal': (lat: 30.6682, lng: 73.1114),
+    'Dera Ghazi Khan': (lat: 30.0459, lng: 70.6403),
+    'Mirpur': (lat: 33.1478, lng: 73.7519),
+    'Muzaffarabad': (lat: 34.3700, lng: 73.4711),
+    'Abbottabad': (lat: 34.1688, lng: 73.2215),
+    'Gilgit': (lat: 35.9208, lng: 74.3144),
   };
 }

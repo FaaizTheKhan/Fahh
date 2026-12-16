@@ -108,8 +108,9 @@ class _KycPendingScreenState extends ConsumerState<KycPendingScreen>
                   ? 'Captain mode is unlocked. Set your route and start earning '
                         'on trips you are already making.'
                   : rejected
-                  ? (reason ?? 'One or more documents could not be read. Please '
-                        'resubmit clearer photos.')
+                  ? (reason ??
+                        'One or more documents could not be read. Please '
+                            'resubmit clearer photos.')
                   : 'Usually approved within 2–24 hours. You will be notified '
                         'when the review desk completes the check.',
               textAlign: TextAlign.center,
@@ -168,7 +169,7 @@ class _KycPendingScreenState extends ConsumerState<KycPendingScreen>
             if (approved)
               FahhPrimaryButton(
                 label: 'Switch to Captain mode',
-                icon: Icons.two_wheeler,
+                icon: Icons.delivery_dining_rounded,
                 loading: _switching,
                 onPressed: _enterCaptainMode,
               )

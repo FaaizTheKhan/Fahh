@@ -162,9 +162,18 @@ class _RouteSetupScreenState extends ConsumerState<RouteSetupScreen> {
                 child: SizedBox(
                   height: 170,
                   child: FahhMapView(
-                    center: _midpoint(draft.origin!.point, draft.destination!.point),
+                    center: _midpoint(
+                      draft.origin!.point,
+                      draft.destination!.point,
+                    ),
                     zoom: 11.6,
                     interactive: false,
+                    fitPoints: [
+                      draft.origin!.point,
+                      draft.destination!.point,
+                      ...draft.polyline,
+                    ],
+                    padding: 32,
                     markers: routeMarkers(
                       pickup: draft.origin!.point,
                       dropoff: draft.destination!.point,
@@ -211,9 +220,7 @@ class _RouteSetupScreenState extends ConsumerState<RouteSetupScreen> {
                             setState(() => _departureMinutes = option.$1);
                             ref
                                 .read(captainRouteDraftProvider.notifier)
-                                .setDeparture(
-                                  Duration(minutes: option.$1),
-                                );
+                                .setDeparture(Duration(minutes: option.$1));
                           },
                           selectedColor: FahhColors.goldenYellowElectric,
                           backgroundColor: FahhColors.stealthSurfaceSubtle,
@@ -394,10 +401,8 @@ class _RouteSetupScreenState extends ConsumerState<RouteSetupScreen> {
     return 'in ${minutes ~/ 60} hr';
   }
 
-  static LatLng _midpoint(LatLng a, LatLng b) => LatLng(
-    (a.latitude + b.latitude) / 2,
-    (a.longitude + b.longitude) / 2,
-  );
+  static LatLng _midpoint(LatLng a, LatLng b) =>
+      LatLng((a.latitude + b.latitude) / 2, (a.longitude + b.longitude) / 2);
 }
 
 class _ActiveRouteBanner extends StatelessWidget {
@@ -416,11 +421,7 @@ class _ActiveRouteBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.circle,
-                size: 9,
-                color: FahhColors.successDark,
-              ),
+              const Icon(Icons.circle, size: 9, color: FahhColors.successDark),
               const SizedBox(width: 6),
               Text(
                 'BROADCASTING',
@@ -453,8 +454,7 @@ class _ActiveRouteBanner extends StatelessWidget {
           Row(
             children: [
               TextButton(
-                onPressed: () =>
-                    context.go('/captain/radar/${route.id}'),
+                onPressed: () => context.go('/captain/radar/${route.id}'),
                 child: const Text('Open radar'),
               ),
               const Spacer(),

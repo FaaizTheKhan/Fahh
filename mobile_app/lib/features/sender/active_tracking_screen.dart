@@ -19,13 +19,14 @@ import '../../shared/widgets/fahh_app_bar.dart';
 import '../../shared/widgets/fahh_buttons.dart';
 import '../../shared/widgets/fahh_cards.dart';
 import '../../shared/widgets/fahh_map.dart';
+import '../../shared/widgets/fahh_navigation.dart';
 import '../../shared/widgets/network_photo.dart';
 import '../../shared/widgets/status_chip.dart';
 
 /// Handshake codes are only readable by the Sender (`get_parcel_otp`), which is
 /// exactly this screen. They are fetched lazily and never persisted.
-final _parcelOtpProvider =
-    FutureProvider.autoDispose.family<String?, ({String parcelId, String kind})>(
+final _parcelOtpProvider = FutureProvider.autoDispose
+    .family<String?, ({String parcelId, String kind})>(
       (ref, key) => ref
           .watch(parcelRepositoryProvider)
           .parcelOtp(parcelId: key.parcelId, kind: key.kind),
@@ -254,16 +255,10 @@ class _TrackingViewState extends ConsumerState<_TrackingView>
     final captainPoint = _animatedPoint ?? livePoint;
     final center = captainPoint ?? widget.parcel.pickupGeo;
     final pickupOtp = ref.watch(
-      _parcelOtpProvider((
-        parcelId: widget.parcel.id,
-        kind: 'PICKUP',
-      )),
+      _parcelOtpProvider((parcelId: widget.parcel.id, kind: 'PICKUP')),
     );
     final deliveryOtp = ref.watch(
-      _parcelOtpProvider((
-        parcelId: widget.parcel.id,
-        kind: 'DELIVERY',
-      )),
+      _parcelOtpProvider((parcelId: widget.parcel.id, kind: 'DELIVERY')),
     );
     final isPickedUp = widget.parcel.status == ParcelStatus.pickedUp;
 
@@ -306,65 +301,46 @@ class _TrackingViewState extends ConsumerState<_TrackingView>
                         if (captainPoint != null)
                           Marker(
                             point: captainPoint,
-                            width: 54,
-                            height: 54,
-                            child: FahhMapPin(
-                              icon: Icons.two_wheeler,
-                              pickup: false,
-                              size: 36,
+                            width: 58,
+                            height: 58,
+                            child: FahhRiderPin(
+                              size: 38,
                               pulse: true,
+                              heading: live?.value?.heading,
                               badge: isPickedUp ? 'Drop' : 'Pickup',
                             ),
                           ),
                       ],
                       polylines: [
-                        routePolyline(
-                          [
-                            if (captainPoint != null) captainPoint,
-                            isPickedUp
-                                ? widget.parcel.dropoffGeo
-                                : widget.parcel.pickupGeo,
-                          ],
-                          color: FahhColors.goldenYellowRich,
-                        ),
+                        routePolyline([
+                          if (captainPoint != null) captainPoint,
+                          isPickedUp
+                              ? widget.parcel.dropoffGeo
+                              : widget.parcel.pickupGeo,
+                        ], color: FahhColors.goldenYellowRich),
                       ],
-                    ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Material(
-                      color: FahhColors.daylightSurface,
-                      shape: const CircleBorder(),
-                      elevation: 2,
-                      child: Tooltip(
-                        message: 'Navigate in maps',
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () {
-                            final target = isPickedUp
-                                ? widget.parcel.dropoffGeo
-                                : widget.parcel.pickupGeo;
-                            final label = isPickedUp
-                                ? widget.parcel.dropoffLabel
-                                : widget.parcel.pickupLabel;
-                            ExternalActions.navigateTo(target, label: label);
-                          },
-                          child: const Padding(
-                            padding: EdgeInsets.all(9),
-                            child: Icon(
-                              Icons.navigation_rounded,
-                              size: 20,
-                              color: FahhColors.jetBlack,
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
                   ),
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+          FahhRouteNavigator(
+            pickupLabel: widget.parcel.pickupLabel,
+            dropoffLabel: widget.parcel.dropoffLabel,
+            headingToDropoff: isPickedUp,
+            distanceLabel: _distanceLabel(captainPoint),
+            etaLabel: _etaLabel(captainPoint),
+            onNavigate: () {
+              final target = isPickedUp
+                  ? widget.parcel.dropoffGeo
+                  : widget.parcel.pickupGeo;
+              final label = isPickedUp
+                  ? widget.parcel.dropoffLabel
+                  : widget.parcel.pickupLabel;
+              ExternalActions.navigateTo(target, label: label);
+            },
           ),
           const SizedBox(height: 12),
           Row(
@@ -385,18 +361,17 @@ class _TrackingViewState extends ConsumerState<_TrackingView>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
-                      Icons.schedule_rounded,
-                      size: 13,
+                      Icons.delivery_dining_rounded,
+                      size: 14,
                       color: FahhColors.jetBlack,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      _etaLabel(captainPoint),
+                      captainPoint == null ? 'Locating rider…' : 'Rider live',
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: FahhColors.jetBlack,
-                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -516,7 +491,9 @@ class _TrackingViewState extends ConsumerState<_TrackingView>
                 const SizedBox(height: 12),
                 _OtpRow(
                   label: 'Pickup code',
-                  helper: isPickedUp ? 'Verified at pickup' : 'Share at pickup only',
+                  helper: isPickedUp
+                      ? 'Verified at pickup'
+                      : 'Share at pickup only',
                   revealed: widget.pickupRevealed,
                   highlighted: isPickedUp,
                   value: pickupOtp.value,
@@ -609,8 +586,16 @@ class _TrackingViewState extends ConsumerState<_TrackingView>
     );
   }
 
-  String _etaLabel(LatLng? captainPoint) {
+  String _distanceLabel(LatLng? captainPoint) {
     if (captainPoint == null) return 'Locating…';
+    final target = widget.parcel.status == ParcelStatus.pickedUp
+        ? widget.parcel.dropoffGeo
+        : widget.parcel.pickupGeo;
+    return GeoMath.distanceLabel(GeoMath.haversineMeters(captainPoint, target));
+  }
+
+  String _etaLabel(LatLng? captainPoint) {
+    if (captainPoint == null) return 'ETA —';
     final target = widget.parcel.status == ParcelStatus.pickedUp
         ? widget.parcel.dropoffGeo
         : widget.parcel.pickupGeo;
@@ -701,9 +686,7 @@ class _OtpRow extends StatelessWidget {
                 )
               else
                 Text(
-                  revealed
-                      ? ((value ?? '').isEmpty ? '—' : value!)
-                      : '••••',
+                  revealed ? ((value ?? '').isEmpty ? '—' : value!) : '••••',
                   style: TextStyle(
                     fontFamily: FahhTypography.monoFontFamily,
                     fontSize: 22,
@@ -865,7 +848,9 @@ class _ReceiptView extends StatelessWidget {
                 IconButton(
                   onPressed: () => onStar(index),
                   icon: Icon(
-                    index <= stars ? Icons.star_rounded : Icons.star_outline_rounded,
+                    index <= stars
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
                     size: 34,
                     color: index <= stars
                         ? FahhColors.goldenYellowExact

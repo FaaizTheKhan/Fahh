@@ -14,6 +14,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/fahh_buttons.dart';
 import '../../shared/widgets/fahh_cards.dart';
 import '../../shared/widgets/fahh_map.dart';
+import '../../shared/widgets/fahh_navigation.dart';
 import '../../shared/widgets/status_chip.dart';
 
 /// Screen 18 — active trip manager (single active assignment).
@@ -50,7 +51,7 @@ class ActiveTripScreen extends ConsumerWidget {
           final parcel = trip?.parcel;
           if (trip == null || parcel == null) {
             return FahhEmptyState(
-              icon: Icons.two_wheeler_outlined,
+              icon: Icons.delivery_dining_outlined,
               title: 'No active trip',
               message:
                   'Accept a parcel from your live radar and it will appear '
@@ -119,12 +120,27 @@ class _TripBody extends ConsumerWidget {
                   dropoff: parcel.dropoffGeo,
                 ),
                 polylines: [
-                  routePolyline(
-                    [parcel.pickupGeo, parcel.dropoffGeo],
-                    color: FahhColors.goldenYellowElectric,
-                  ),
+                  routePolyline([
+                    parcel.pickupGeo,
+                    parcel.dropoffGeo,
+                  ], color: FahhColors.goldenYellowElectric),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          FahhRouteNavigator(
+            pickupLabel: parcel.pickupLabel,
+            dropoffLabel: parcel.dropoffLabel,
+            headingToDropoff: pickedUp,
+            distanceLabel: GeoMath.distanceLabel(
+              GeoMath.haversineMeters(parcel.pickupGeo, parcel.dropoffGeo),
+            ),
+            etaLabel:
+                '~${(GeoMath.haversineMeters(parcel.pickupGeo, parcel.dropoffGeo) / (24000 / 60)).ceil().clamp(1, 240)} min',
+            onNavigate: () => ExternalActions.navigateTo(
+              pickedUp ? parcel.dropoffGeo : parcel.pickupGeo,
+              label: pickedUp ? parcel.dropoffLabel : parcel.pickupLabel,
             ),
           ),
           const SizedBox(height: 14),
@@ -193,27 +209,11 @@ class _TripBody extends ConsumerWidget {
                   active: step >= 2 && !delivered,
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => ExternalActions.call(
-                        parcel.recipientPhone,
-                      ),
-                      icon: const Icon(Icons.call_outlined, size: 17),
-                      label: const Text('Call recipient'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => ExternalActions.navigateTo(
-                        pickedUp ? parcel.dropoffGeo : parcel.pickupGeo,
-                        label: pickedUp
-                            ? parcel.dropoffLabel
-                            : parcel.pickupLabel,
-                      ),
-                      icon: const Icon(Icons.navigation_outlined, size: 17),
-                      label: const Text('Navigate'),
-                    ),
-                  ],
+                FahhSecondaryButton(
+                  label: 'Call recipient',
+                  icon: Icons.call_outlined,
+                  height: 44,
+                  onPressed: () => ExternalActions.call(parcel.recipientPhone),
                 ),
               ],
             ),
@@ -366,7 +366,11 @@ class _StopRow extends StatelessWidget {
                 : FahhColors.stealthSurfaceElevated,
             border: Border.all(color: color),
           ),
-          child: Icon(done ? Icons.check_rounded : icon, size: 15, color: color),
+          child: Icon(
+            done ? Icons.check_rounded : icon,
+            size: 15,
+            color: color,
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(

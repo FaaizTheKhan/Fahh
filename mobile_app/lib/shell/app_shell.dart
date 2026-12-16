@@ -14,8 +14,18 @@ class AppShell extends ConsumerWidget {
   final Widget child;
   final String location;
 
-  static const _senderRoutes = ['/app/home', '/app/history', '/app/wallet', '/app/safety'];
-  static const _captainRoutes = ['/app/home', '/app/history', '/app/wallet', '/app/safety'];
+  static const _senderRoutes = [
+    '/app/home',
+    '/app/history',
+    '/app/wallet',
+    '/app/safety',
+  ];
+  static const _captainRoutes = [
+    '/app/home',
+    '/app/history',
+    '/app/wallet',
+    '/app/safety',
+  ];
 
   int _indexFor(bool captain) {
     final routes = captain ? _captainRoutes : _senderRoutes;
@@ -33,15 +43,27 @@ class AppShell extends ConsumerWidget {
         : FahhColors.goldenYellowExact;
     final labels = captain
         ? const [
-            _NavItem('Drive', Icons.map_outlined, Icons.map),
+            _NavItem(
+              'Drive',
+              Icons.delivery_dining_outlined,
+              Icons.delivery_dining_rounded,
+            ),
             _NavItem('Trips', Icons.receipt_long_outlined, Icons.receipt_long),
-            _NavItem('Earnings', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet),
+            _NavItem(
+              'Earnings',
+              Icons.account_balance_wallet_outlined,
+              Icons.account_balance_wallet,
+            ),
             _NavItem('Safety', Icons.shield_outlined, Icons.shield),
           ]
         : const [
             _NavItem('Home', Icons.explore_outlined, Icons.explore),
             _NavItem('History', Icons.history_rounded, Icons.history_rounded),
-            _NavItem('Wallet', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet),
+            _NavItem(
+              'Wallet',
+              Icons.account_balance_wallet_outlined,
+              Icons.account_balance_wallet,
+            ),
             _NavItem('Safety', Icons.shield_outlined, Icons.shield),
           ];
 

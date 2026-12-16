@@ -25,11 +25,25 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
-  String _city = 'Karachi';
+  String? _city;
   bool _agreed = false;
   bool _saving = false;
   String? _error;
   bool _seeded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedCity();
+  }
+
+  Future<void> _loadSavedCity() async {
+    final saved = await ref.read(preferencesServiceProvider).city();
+    if (!mounted || saved == null) return;
+    if (AppConfig.cities.containsKey(saved)) {
+      setState(() => _city = saved);
+    }
+  }
 
   @override
   void dispose() {
@@ -52,6 +66,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   Future<void> _save() async {
     final nameError = Validators.name(_nameController.text);
     if (nameError != null) return setState(() => _error = nameError);
+    if (_city == null) {
+      return setState(() => _error = 'Choose your home city to continue.');
+    }
     if (!_agreed) {
       return setState(
         () => _error = 'Accept the FAHH safety rules to continue.',
@@ -69,7 +86,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             phone: _phoneController.text,
             email: _emailController.text,
           );
-      await ref.read(preferencesServiceProvider).setCity(_city);
+      await ref.read(preferencesServiceProvider).setCity(_city!);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       context.go('/app/home');
@@ -161,9 +178,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              key: ValueKey('city-${_city ?? 'none'}'),
               initialValue: _city,
+              isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Home city',
+                hintText: 'Select your city anywhere in Pakistan',
                 prefixIcon: Icon(Icons.location_city_outlined),
               ),
               items: [

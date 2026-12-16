@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,7 @@ class _FareEstimatorScreenState extends ConsumerState<FareEstimatorScreen> {
   bool _routing = false;
   bool _broadcasting = false;
   String? _error;
+  List<LatLng> _routePoints = const [];
 
   @override
   void initState() {
@@ -45,13 +47,19 @@ class _FareEstimatorScreenState extends ConsumerState<FareEstimatorScreen> {
   Future<void> _recalculate() async {
     final draft = ref.read(parcelDraftProvider);
     if (!draft.hasRoute) return;
-    if (draft.estimatedDistanceMeters > 0) return;
+    if (draft.estimatedDistanceMeters > 0 && _routePoints.isNotEmpty) return;
     setState(() => _routing = true);
     try {
-      final route = await ref
-          .read(osrmServiceProvider)
-          .route([draft.pickupPoint!, draft.dropoffPoint!]);
+      final route = await ref.read(osrmServiceProvider).route([
+        draft.pickupPoint!,
+        draft.dropoffPoint!,
+      ]);
       if (!mounted) return;
+      setState(() {
+        _routePoints = route.points.length >= 2
+            ? route.points
+            : [draft.pickupPoint!, draft.dropoffPoint!];
+      });
       ref
           .read(parcelDraftProvider.notifier)
           .update(
@@ -60,6 +68,15 @@ class _FareEstimatorScreenState extends ConsumerState<FareEstimatorScreen> {
               estimatedDurationSeconds: route.durationSeconds,
             ),
           );
+    } on Object {
+      if (mounted) {
+        final current = ref.read(parcelDraftProvider);
+        if (current.pickupPoint != null && current.dropoffPoint != null) {
+          setState(() {
+            _routePoints = [current.pickupPoint!, current.dropoffPoint!];
+          });
+        }
+      }
     } finally {
       if (mounted) setState(() => _routing = false);
     }
@@ -117,10 +134,12 @@ class _FareEstimatorScreenState extends ConsumerState<FareEstimatorScreen> {
         .firstOrNull;
 
     final distance = draft.estimatedDistanceMeters;
-    final baseFare = rule?.fareForDetourMeters(distance) ??
+    final baseFare =
+        rule?.fareForDetourMeters(distance) ??
         _fallbackFare(draft.deliveryType, distance);
     final offerFare = _round2(baseFare * _offer);
-    final platformFee = rule?.feeForFare(offerFare) ?? _round2(offerFare * 0.15);
+    final platformFee =
+        rule?.feeForFare(offerFare) ?? _round2(offerFare * 0.15);
     final captainNet = offerFare - platformFee;
     final escrowShort =
         draft.paymentMethod == PaymentMethod.escrow &&
@@ -180,16 +199,21 @@ class _FareEstimatorScreenState extends ConsumerState<FareEstimatorScreen> {
                       ),
                       zoom: 12.3,
                       interactive: false,
+                      fitPoints: [
+                        draft.pickupPoint!,
+                        draft.dropoffPoint!,
+                        ..._routePoints,
+                      ],
+                      padding: 30,
                       markers: routeMarkers(
                         pickup: draft.pickupPoint,
                         dropoff: draft.dropoffPoint,
                       ),
                       polylines: [
                         routePolyline(
-                          [
-                            draft.pickupPoint!,
-                            draft.dropoffPoint!,
-                          ],
+                          _routePoints.length >= 2
+                              ? _routePoints
+                              : [draft.pickupPoint!, draft.dropoffPoint!],
                           color: FahhColors.goldenYellowRich,
                         ),
                       ],
@@ -208,7 +232,7 @@ class _FareEstimatorScreenState extends ConsumerState<FareEstimatorScreen> {
               ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6),
-                child: Icon(Icons.arrow_forward_rounded, size: 16),
+                child: FahhRiderBadge(size: 26, showNavArrow: false),
               ),
               Expanded(
                 child: _RouteChip(
@@ -235,7 +259,9 @@ class _FareEstimatorScreenState extends ConsumerState<FareEstimatorScreen> {
               children: [
                 FahhDetailRow(
                   label: 'Base fare',
-                  value: FahhFormat.pkr(rule?.baseFare ?? _fallbackBase(draft.deliveryType)),
+                  value: FahhFormat.pkr(
+                    rule?.baseFare ?? _fallbackBase(draft.deliveryType),
+                  ),
                 ),
                 FahhDetailRow(
                   label: 'Distance rate',

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -6,7 +8,8 @@ import 'package:latlong2/latlong.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/fahh_theme.dart';
 
-/// Free OSM map: CartoDB Positron for Sender, Dark Matter for Captain.
+/// Free OpenStreetMap map: daylight street tiles for Sender, a locally filtered
+/// dark tile style for Captain. No API keys and no watermark tiles.
 class FahhMapView extends StatefulWidget {
   const FahhMapView({
     super.key,
@@ -111,13 +114,12 @@ class _FahhMapViewState extends State<FahhMapView> {
       ),
       children: [
         TileLayer(
-          urlTemplate: captain
-              ? AppConfig.darkTileUrl
-              : AppConfig.lightTileUrl,
+          urlTemplate: captain ? AppConfig.darkTileUrl : AppConfig.lightTileUrl,
+          fallbackUrl: AppConfig.tileFallbackUrl,
           userAgentPackageName: 'com.fahh.app',
           subdomains: AppConfig.tileSubdomains,
           maxNativeZoom: 19,
-          retinaMode: MediaQuery.devicePixelRatioOf(context) > 2,
+          tileBuilder: captain ? darkModeTileBuilder : null,
         ),
         if (widget.polylines.isNotEmpty)
           PolylineLayer(polylines: widget.polylines),
@@ -135,7 +137,7 @@ class _FahhMapViewState extends State<FahhMapView> {
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               child: Text(
-                '© OpenStreetMap contributors · © CARTO',
+                '© OpenStreetMap contributors',
                 style: TextStyle(fontSize: 9, color: FahhColors.subtleGrey),
               ),
             ),
@@ -238,11 +240,185 @@ class FahhMapPin extends StatelessWidget {
   }
 }
 
+/// Rider / Captain marker with a navigation arrow, matching the parcel pin
+/// language (yellow fill, charcoal ink, white ring and soft shadow).
+class FahhRiderPin extends StatelessWidget {
+  const FahhRiderPin({
+    super.key,
+    this.size = 40,
+    this.pulse = false,
+    this.badge,
+    this.heading,
+    this.dark = false,
+  });
+
+  final double size;
+  final bool pulse;
+  final String? badge;
+  final double? heading;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = dark ? FahhColors.stealthSurface : FahhColors.daylightSurface;
+    final pin = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: FahhColors.goldenYellowExact,
+        shape: BoxShape.circle,
+        border: Border.all(color: ring, width: 2.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.24),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.delivery_dining_rounded,
+        size: size * 0.54,
+        color: FahhColors.jetBlack,
+      ),
+    );
+    final arrow = Container(
+      width: size * 0.4,
+      height: size * 0.4,
+      decoration: BoxDecoration(
+        color: FahhColors.jetBlack,
+        shape: BoxShape.circle,
+        border: Border.all(color: ring, width: 1.5),
+      ),
+      alignment: Alignment.center,
+      child: Transform.rotate(
+        angle: ((heading ?? 0) * math.pi) / 180,
+        child: Icon(
+          Icons.navigation_rounded,
+          size: size * 0.22,
+          color: FahhColors.goldenYellowExact,
+        ),
+      ),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        if (pulse)
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 1, end: 1.9),
+            duration: FahhMotion.radarPulse,
+            curve: Curves.easeOut,
+            builder: (context, value, child) => Transform.scale(
+              scale: value,
+              child: Opacity(opacity: (1.9 - value).clamp(0, 1), child: child),
+            ),
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: FahhColors.goldenYellowExact.withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+        if (badge != null)
+          Positioned(
+            right: -5,
+            top: -7,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: dark
+                    ? FahhColors.stealthSurface
+                    : FahhColors.daylightSurface,
+                borderRadius: BorderRadius.circular(FahhRadii.pill),
+                border: Border.all(color: FahhColors.goldenYellowExact),
+              ),
+              child: Text(
+                badge!,
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  color: FahhColors.jetBlack,
+                ),
+              ),
+            ),
+          ),
+        pin,
+        Positioned(right: -2, bottom: -2, child: arrow),
+      ],
+    );
+  }
+}
+
+/// Compact circular rider badge used in navigation header/controls.
+class FahhRiderBadge extends StatelessWidget {
+  const FahhRiderBadge({
+    super.key,
+    this.size = 36,
+    this.showNavArrow = true,
+    this.dark = false,
+  });
+
+  final double size;
+  final bool showNavArrow;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    final ring = dark ? FahhColors.stealthBorder : FahhColors.jetBlack;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: FahhColors.goldenYellowExact,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: dark ? FahhColors.stealthBorder : Colors.white,
+          width: 2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            Icons.delivery_dining_rounded,
+            size: size * 0.56,
+            color: FahhColors.jetBlack,
+          ),
+          if (showNavArrow)
+            Positioned(
+              right: size * 0.04,
+              bottom: size * 0.04,
+              child: Container(
+                width: size * 0.36,
+                height: size * 0.36,
+                decoration: BoxDecoration(color: ring, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.navigation_rounded,
+                  size: size * 0.2,
+                  color: FahhColors.goldenYellowExact,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Standard markers for a pickup and drop-off pair.
-List<Marker> routeMarkers({
-  required LatLng? pickup,
-  required LatLng? dropoff,
-}) {
+List<Marker> routeMarkers({required LatLng? pickup, required LatLng? dropoff}) {
   return [
     if (pickup != null)
       Marker(

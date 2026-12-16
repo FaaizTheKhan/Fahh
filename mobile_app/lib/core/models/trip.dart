@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 
+import '../config/app_config.dart';
 import '../utils/geo_utils.dart';
 import 'enums.dart';
 import 'parcel.dart';
@@ -40,8 +41,10 @@ class TripAssignment {
     parcel: value,
   );
 
-  bool get isDelivered => deliveredAt != null || parcel?.status == ParcelStatus.delivered;
-  bool get isPickedUp => pickedUpAt != null || parcel?.status == ParcelStatus.pickedUp;
+  bool get isDelivered =>
+      deliveredAt != null || parcel?.status == ParcelStatus.delivered;
+  bool get isPickedUp =>
+      pickedUpAt != null || parcel?.status == ParcelStatus.pickedUp;
 
   factory TripAssignment.fromMap(Map<String, dynamic> map) {
     return TripAssignment(
@@ -118,11 +121,11 @@ class RouteMatch {
       pickup:
           GeoCodec.decodePoint(map['pickup_location']) ??
           GeoCodec.decodePoint(map['pickup_geo']) ??
-          const LatLng(24.8607, 67.0011),
+          const LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
       dropoff:
           GeoCodec.decodePoint(map['dropoff_location']) ??
           GeoCodec.decodePoint(map['dropoff_geo']) ??
-          const LatLng(24.8607, 67.0011),
+          const LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
       detourToPickupM: _double(map['detour_to_pickup_m']) ?? 0,
       detourToDropoffM: _double(map['detour_to_dropoff_m']) ?? 0,
       totalDetourM: _double(map['total_detour_m']) ?? 0,

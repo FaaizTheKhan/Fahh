@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../config/app_config.dart';
 import '../models/enums.dart';
 import '../models/parcel.dart';
 import '../models/parcel_draft.dart';
@@ -46,10 +47,7 @@ class ParcelDraftController extends Notifier<ParcelDraft> {
     );
   }
 
-  void setPhoto({
-    required String localPath,
-    required String storagePath,
-  }) {
+  void setPhoto({required String localPath, required String storagePath}) {
     state = state.copyWith(
       localPreviewPath: localPath,
       preSealPhotoPath: storagePath,
@@ -173,16 +171,16 @@ class ParcelCreationController extends AsyncNotifier<String?> {
 }
 
 /// Live parcel + assignment + Captain profile for the Sender's tracking screen.
-final parcelTrackingProvider =
-    StreamProvider.autoDispose.family<ParcelTracking, String>(
+final parcelTrackingProvider = StreamProvider.autoDispose
+    .family<ParcelTracking, String>(
       (ref, parcelId) =>
           ref.watch(parcelRepositoryProvider).watchTracking(parcelId),
     );
 
 /// Real-time Captain position during an active trip (RLS-visible to the
 /// Sender only while an assignment is live).
-final captainLocationProvider =
-    StreamProvider.autoDispose.family<CaptainLocation, String>(
+final captainLocationProvider = StreamProvider.autoDispose
+    .family<CaptainLocation, String>(
       (ref, captainId) =>
           ref.watch(parcelRepositoryProvider).watchCaptainLocation(captainId),
     );
@@ -192,9 +190,7 @@ final captainLocationProvider =
 final nearbyCaptainsProvider =
     StreamProvider.autoDispose<List<CaptainPresence>>((ref) {
       final userPoint = ref.watch(senderMapCenterProvider);
-      return ref
-          .watch(parcelRepositoryProvider)
-          .watchNearbyCaptains(userPoint);
+      return ref.watch(parcelRepositoryProvider).watchNearbyCaptains(userPoint);
     });
 
 final senderMapCenterProvider =
@@ -204,7 +200,7 @@ final senderMapCenterProvider =
 
 class SenderMapCenterController extends Notifier<LatLng> {
   @override
-  LatLng build() => const LatLng(24.8607, 67.0011);
+  LatLng build() => const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
 
   void set(LatLng point) => state = point;
 }

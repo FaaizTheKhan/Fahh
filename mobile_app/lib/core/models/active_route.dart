@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 
+import '../config/app_config.dart';
 import '../utils/geo_utils.dart';
 import 'enums.dart';
 
@@ -42,10 +43,10 @@ class ActiveRoute {
       destLabel: (map['dest_label'] as String?) ?? 'Destination',
       originGeo:
           GeoCodec.decodePoint(map['origin_geo']) ??
-          const LatLng(24.8607, 67.0011),
+          const LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
       destGeo:
           GeoCodec.decodePoint(map['dest_geo']) ??
-          const LatLng(24.8607, 67.0011),
+          const LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
       routePolyline: GeoCodec.decodeLineString(map['route_polyline']),
       maxDetourMeters: _int(map['max_detour_meters']) ?? 3000,
       departureTime: _date(map['departure_time']),

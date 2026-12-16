@@ -32,10 +32,34 @@ class SenderHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
+  static const double _sheetMin = 0.25;
+  static const double _sheetInitial = 0.42;
+  static const double _sheetMax = 0.82;
+  final DraggableScrollableController _sheetController =
+      DraggableScrollableController();
+  final ValueNotifier<double> _sheetExtent = ValueNotifier(_sheetInitial);
+
   @override
   void initState() {
     super.initState();
+    _sheetController.addListener(_onSheetExtentChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _locate(silent: true));
+  }
+
+  void _onSheetExtentChanged() {
+    if (!_sheetController.isAttached) return;
+    final size = _sheetController.size;
+    if ((size - _sheetExtent.value).abs() > 0.001) {
+      _sheetExtent.value = size;
+    }
+  }
+
+  @override
+  void dispose() {
+    _sheetController.removeListener(_onSheetExtentChanged);
+    _sheetController.dispose();
+    _sheetExtent.dispose();
+    super.dispose();
   }
 
   Future<void> _locate({bool silent = false}) async {
@@ -44,9 +68,9 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
       final existing = await service.lastKnown();
       if (existing != null) {
         if (!mounted) return;
-        ref.read(senderMapCenterProvider.notifier).set(
-          LatLng(existing.latitude, existing.longitude),
-        );
+        ref
+            .read(senderMapCenterProvider.notifier)
+            .set(LatLng(existing.latitude, existing.longitude));
         return;
       }
       if (silent) {
@@ -84,18 +108,24 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
     return Scaffold(
       appBar: FahhBrandAppBar(
         actions: [
-          IconButton(
-            tooltip: 'Account',
-            onPressed: () => _showAccountSheet(context),
-            icon: CircleAvatar(
-              radius: 15,
-              backgroundColor: FahhColors.goldenYellowExact,
-              child: Text(
-                FahhFormat.initials(profile?.displayName),
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: FahhColors.jetBlack,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => _showAccountSheet(context),
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: CircleAvatar(
+                  radius: 15,
+                  backgroundColor: FahhColors.goldenYellowExact,
+                  child: Text(
+                    FahhFormat.initials(profile?.displayName),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: FahhColors.jetBlack,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -113,20 +143,15 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
                   point: center,
                   width: 56,
                   height: 56,
-                  child: const FahhMapPin(
-                    icon: Icons.trip_origin,
-                    pulse: true,
-                  ),
+                  child: const FahhMapPin(icon: Icons.trip_origin, pulse: true),
                 ),
                 for (final presence in nearby.take(8))
                   Marker(
                     point: presence.route.originGeo,
-                    width: 52,
-                    height: 52,
-                    child: FahhMapPin(
-                      icon: Icons.two_wheeler,
-                      pickup: false,
-                      size: 34,
+                    width: 56,
+                    height: 56,
+                    child: FahhRiderPin(
+                      size: 36,
                       badge: GeoMath.distanceLabel(
                         presence.distanceFromUserMeters,
                       ),
@@ -138,7 +163,9 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
                   if (presence.route.routePolyline.length >= 2)
                     routePolyline(
                       presence.route.routePolyline,
-                      color: FahhColors.goldenYellowRich.withValues(alpha: 0.55),
+                      color: FahhColors.goldenYellowRich.withValues(
+                        alpha: 0.55,
+                      ),
                       width: 3,
                     ),
               ],
@@ -197,9 +224,10 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
             ),
           ),
           DraggableScrollableSheet(
-            initialChildSize: 0.42,
-            minChildSize: 0.25,
-            maxChildSize: 0.82,
+            controller: _sheetController,
+            initialChildSize: _sheetInitial,
+            minChildSize: _sheetMin,
+            maxChildSize: _sheetMax,
             builder: (context, scrollController) {
               return Container(
                 decoration: BoxDecoration(
@@ -211,7 +239,7 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
                 ),
                 child: ListView(
                   controller: scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 132),
                   children: [
                     Center(
                       child: Container(
@@ -295,7 +323,8 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
                       badge: 'SAVE',
                       badgeBackground: FahhColors.infoLight,
                       badgeForeground: Colors.white,
-                      onTap: () => context.push('/create?type=INTERCITY_ENROUTE'),
+                      onTap: () =>
+                          context.push('/create?type=INTERCITY_ENROUTE'),
                     ),
                     const SizedBox(height: 16),
                     FahhCard(
@@ -340,17 +369,28 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
           ),
           Positioned(
             right: 18,
-            bottom: 96,
-            child: FloatingActionButton.extended(
-              heroTag: 'new-delivery',
-              backgroundColor: FahhColors.goldenYellowExact,
-              foregroundColor: FahhColors.jetBlack,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text(
-                'New Delivery',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-              onPressed: () => context.push('/create?type=LOCAL_PARCEL'),
+            bottom: 0,
+            child: AnimatedBuilder(
+              animation: _sheetExtent,
+              builder: (context, child) {
+                final extent = _sheetExtent.value;
+                final t = (((extent - 0.46) / (0.74 - 0.46))).clamp(0.0, 1.0);
+                final width = 164 - (164 - 52) * t;
+                final height = 50 + 2 * t;
+                final lift = 24 + 44 * t;
+                return Padding(
+                  padding: EdgeInsets.only(bottom: lift),
+                  child: SizedBox(
+                    width: width,
+                    height: height,
+                    child: _NewDeliveryButton(
+                      collapsedProgress: t,
+                      onPressed: () =>
+                          context.push('/create?type=LOCAL_PARCEL'),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -395,7 +435,9 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            FahhFormat.maskPhone(profile?.phone ?? profile?.email),
+                            FahhFormat.maskPhone(
+                              profile?.phone ?? profile?.email,
+                            ),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
@@ -406,7 +448,7 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
                 const SizedBox(height: 14),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.two_wheeler),
+                  leading: const Icon(Icons.delivery_dining_rounded),
                   title: const Text('Captain verification'),
                   subtitle: const Text('Unlock earning with KYC'),
                   trailing: const Icon(Icons.chevron_right),
@@ -443,12 +485,71 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
   }
 }
 
-class _MapButton extends StatelessWidget {
-  const _MapButton({
-    required this.icon,
-    required this.onTap,
-    this.tooltip,
+class _NewDeliveryButton extends StatelessWidget {
+  const _NewDeliveryButton({
+    required this.collapsedProgress,
+    required this.onPressed,
   });
+
+  final double collapsedProgress;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = collapsedProgress.clamp(0.0, 1.0);
+    return Tooltip(
+      message: 'New Delivery',
+      child: Material(
+        color: FahhColors.goldenYellowExact,
+        elevation: 6,
+        shadowColor: Colors.black.withValues(alpha: 0.24),
+        borderRadius: BorderRadius.circular(FahhRadii.pill),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(FahhRadii.pill),
+          onTap: onPressed,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(FahhRadii.pill),
+            child: OverflowBox(
+              alignment: Alignment.center,
+              maxWidth: 220,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.add_rounded,
+                    size: 24,
+                    color: FahhColors.jetBlack,
+                  ),
+                  if (t < 1)
+                    Opacity(
+                      opacity: (1 - t).clamp(0.0, 1.0),
+                      child: Padding(
+                        padding: EdgeInsets.only(left: 8 * (1 - t)),
+                        child: const Text(
+                          'New Delivery',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: FahhColors.jetBlack,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({required this.icon, required this.onTap, this.tooltip});
   final IconData icon;
   final VoidCallback onTap;
   final String? tooltip;
@@ -558,10 +659,7 @@ class _QuickLaunchCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: FahhColors.jetBlack,
-            ),
+            const Icon(Icons.chevron_right_rounded, color: FahhColors.jetBlack),
           ],
         ),
       ),

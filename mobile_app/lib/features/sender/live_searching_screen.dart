@@ -9,6 +9,7 @@ import '../../core/providers/parcel_providers.dart';
 import '../../core/theme/fahh_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/geo_utils.dart';
+import '../../core/utils/location_copy.dart';
 import '../../shared/utils/feedback.dart';
 import '../../shared/widgets/fahh_app_bar.dart';
 import '../../shared/widgets/fahh_buttons.dart';
@@ -73,12 +74,10 @@ class LiveSearchingScreen extends ConsumerWidget {
                 for (final presence in nearby.take(6))
                   Marker(
                     point: presence.route.originGeo,
-                    width: 44,
-                    height: 44,
-                    child: FahhMapPin(
-                      icon: Icons.two_wheeler,
-                      pickup: false,
-                      size: 32,
+                    width: 50,
+                    height: 50,
+                    child: FahhRiderPin(
+                      size: 34,
                       badge: GeoMath.distanceLabel(
                         presence.distanceFromUserMeters,
                       ),
@@ -231,8 +230,10 @@ class LiveSearchingScreen extends ConsumerWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Scanning the corridor. Parcels in Karachi '
-                                'usually find a Captain within a few minutes.',
+                                LocationCopy.searchingMessage(
+                                  pickupLabel: parcel.pickupLabel,
+                                  dropoffLabel: parcel.dropoffLabel,
+                                ),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: FahhColors.mutedSlate,
                                   height: 1.4,

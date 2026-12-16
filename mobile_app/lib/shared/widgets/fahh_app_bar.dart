@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,11 +17,13 @@ class FahhBrandMark extends StatelessWidget {
     super.key,
     this.fontSize = 24,
     this.showTagline = false,
+    this.showWordmark = true,
     this.ink,
   });
 
   final double fontSize;
   final bool showTagline;
+  final bool showWordmark;
   final Color? ink;
 
   @override
@@ -39,34 +43,34 @@ class FahhBrandMark extends StatelessWidget {
           child: Image.asset(
             FahhBrandingConfig.emblemAssetPath,
             fit: BoxFit.contain,
-            errorBuilder: (context, error, stack) => const Icon(
-              Icons.delivery_dining,
-              color: FahhColors.jetBlack,
-            ),
+            errorBuilder: (context, error, stack) =>
+                const Icon(Icons.delivery_dining, color: FahhColors.jetBlack),
           ),
         ),
-        const SizedBox(width: 9),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'FAHH',
-              style: FahhTypography.wordmarkStyle(
-                color: color,
-                fontSize: fontSize,
-              ),
-            ),
-            if (showTagline)
-              Text(
-                "Don't cook, just fahh!",
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: FahhColors.goldenYellowRich,
-                  fontWeight: FontWeight.w700,
+        if (showWordmark || showTagline) const SizedBox(width: 9),
+        if (showWordmark || showTagline)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showWordmark)
+                Text(
+                  'FAHH',
+                  style: FahhTypography.wordmarkStyle(
+                    color: color,
+                    fontSize: fontSize,
+                  ),
                 ),
-              ),
-          ],
-        ),
+              if (showTagline)
+                Text(
+                  "Don't cook, just fahh!",
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: FahhColors.goldenYellowRich,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -100,16 +104,20 @@ class FahhBrandAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final captain = context.isFahhCaptainMode;
     final wallet = ref.watch(walletProvider).value;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final dense = screenWidth < 430;
+    final veryDense = screenWidth < 360;
     return AppBar(
       automaticallyImplyLeading: false,
       toolbarHeight: 64,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      leadingWidth: showBack ? 56 : null,
+      leadingWidth: showBack ? 52 : null,
       leading: showBack
           ? IconButton(
               tooltip: 'Back',
+              padding: EdgeInsets.zero,
               icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
               onPressed:
                   onBack ??
@@ -122,42 +130,74 @@ class FahhBrandAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   },
             )
           : null,
-      titleSpacing: showBack ? 0 : 16,
-      title: Row(
-        children: [
-          if (!showBack && showLogo) ...[
-            const FahhBrandMark(fontSize: 22),
-            const SizedBox(width: 10),
-          ],
-          if (title != null)
-            Expanded(
-              child: Text(
-                title!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+      titleSpacing: showBack ? 0 : (dense ? 12 : 16),
+      title: LayoutBuilder(
+        builder: (context, constraints) {
+          final showBrand = !showBack && showLogo;
+          final showWordmark = constraints.maxWidth >= (dense ? 225 : 250);
+          final brandWidth = showBrand ? (showWordmark ? 98.0 : 36.0) : 0.0;
+          final brand = showBrand
+              ? FahhBrandMark(
+                  fontSize: dense ? 20 : 22,
+                  showWordmark: showWordmark,
+                )
+              : null;
+
+          if (title != null) {
+            return Row(
+              children: [
+                if (brand != null) ...[brand, const SizedBox(width: 8)],
+                Expanded(
+                  child: Text(
+                    title!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          if (!showModeToggle) {
+            return Row(children: [if (brand != null) brand, const Spacer()]);
+          }
+
+          final gap = brand != null ? 8.0 : 0.0;
+          final available = math.max(
+            0.0,
+            constraints.maxWidth - brandWidth - gap,
+          );
+          final toggleWidth = math.min(188.0, math.max(106.0, available));
+          return Row(
+            children: [
+              if (brand != null) ...[brand, SizedBox(width: gap)],
+              Expanded(
+                child: Center(
+                  child: FahhModeToggle(
+                    width: toggleWidth,
+                    compact: toggleWidth < 154,
+                    onLockedCaptain: () => context.go('/captain/kyc'),
+                  ),
                 ),
               ),
-            )
-          else if (showModeToggle)
-            Expanded(child: Center(child: FahhModeToggle(
-              width: 176,
-              onLockedCaptain: () => context.go('/captain/kyc'),
-            )))
-          else
-            const Spacer(),
-        ],
+            ],
+          );
+        },
       ),
       actions: [
         if (showWallet)
           Padding(
-            padding: const EdgeInsets.only(right: 6),
+            padding: const EdgeInsets.only(right: 4),
             child: InkWell(
               borderRadius: BorderRadius.circular(FahhRadii.pill),
               onTap: () => context.go('/app/wallet'),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                padding: EdgeInsets.symmetric(
+                  horizontal: dense ? 8 : 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: captain
                       ? FahhColors.stealthSurfaceElevated
@@ -174,19 +214,22 @@ class FahhBrandAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   children: [
                     const Icon(
                       Icons.account_balance_wallet_outlined,
-                      size: 15,
+                      size: 14,
                       color: FahhColors.goldenYellowRich,
                     ),
-                    const SizedBox(width: 5),
-                    Text(
-                      wallet == null
-                          ? 'PKR —'
-                          : FahhFormat.amountOnly(wallet.balance),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                    if (!veryDense) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        wallet == null
+                            ? 'PKR —'
+                            : FahhFormat.amountOnly(wallet.balance),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -196,13 +239,16 @@ class FahhBrandAppBar extends ConsumerWidget implements PreferredSizeWidget {
         if (showWallet)
           IconButton(
             tooltip: 'Notifications',
-            icon: const Icon(Icons.notifications_none_rounded),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 38, height: 40),
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.notifications_none_rounded, size: 22),
             onPressed: () => showFahhSnack(
               context,
               'No new alerts. Live trip updates appear here.',
             ),
           ),
-        const SizedBox(width: 4),
+        SizedBox(width: dense ? 4 : 8),
       ],
     );
   }

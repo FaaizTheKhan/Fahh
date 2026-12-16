@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart' show Marker;
 import 'package:go_router/go_router.dart' hide RouteMatch;
 import 'package:latlong2/latlong.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/models/active_route.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/trip.dart';
@@ -22,9 +24,10 @@ import '../../shared/widgets/fahh_cards.dart';
 import '../../shared/widgets/fahh_map.dart';
 import '../../shared/widgets/status_chip.dart';
 
-final _routeByIdProvider = FutureProvider.autoDispose.family<ActiveRoute?, String>(
-  (ref, routeId) => ref.watch(routeRepositoryProvider).fetchRoute(routeId),
-);
+final _routeByIdProvider = FutureProvider.autoDispose
+    .family<ActiveRoute?, String>(
+      (ref, routeId) => ref.watch(routeRepositoryProvider).fetchRoute(routeId),
+    );
 
 /// Screen 17 — split map + en-route radar feed.
 class EnRouteRadarScreen extends ConsumerStatefulWidget {
@@ -33,8 +36,7 @@ class EnRouteRadarScreen extends ConsumerStatefulWidget {
   final String routeId;
 
   @override
-  ConsumerState<EnRouteRadarScreen> createState() =>
-      _EnRouteRadarScreenState();
+  ConsumerState<EnRouteRadarScreen> createState() => _EnRouteRadarScreenState();
 }
 
 class _EnRouteRadarScreenState extends ConsumerState<EnRouteRadarScreen> {
@@ -108,9 +110,7 @@ class _EnRouteRadarScreenState extends ConsumerState<EnRouteRadarScreen> {
     setState(() => _ending = true);
     try {
       ref.read(captainRouteDraftProvider.notifier).reset();
-      await ref
-          .read(captainActiveRouteProvider.notifier)
-          .end(widget.routeId);
+      await ref.read(captainActiveRouteProvider.notifier).end(widget.routeId);
       if (mounted) context.go('/app/home');
     } on Object catch (error) {
       if (mounted) showFahhSnack(context, humanizeError(error), error: true);
@@ -137,13 +137,16 @@ class _EnRouteRadarScreenState extends ConsumerState<EnRouteRadarScreen> {
         children: [
           Positioned.fill(
             child: FahhMapView(
-              center: route?.originGeo ?? const LatLng(24.8607, 67.0011),
+              center:
+                  route?.originGeo ??
+                  const LatLng(AppConfig.defaultLat, AppConfig.defaultLng),
               zoom: 12.8,
               markers: [
-                if (route != null) ...routeMarkers(
-                  pickup: route.originGeo,
-                  dropoff: route.destGeo,
-                ),
+                if (route != null)
+                  ...routeMarkers(
+                    pickup: route.originGeo,
+                    dropoff: route.destGeo,
+                  ),
                 for (final match in matches.take(6))
                   Marker(
                     point: match.pickup,
@@ -176,42 +179,58 @@ class _EnRouteRadarScreenState extends ConsumerState<EnRouteRadarScreen> {
                     icon: Icons.arrow_back_ios_new_rounded,
                     onTap: () => context.go('/app/home'),
                   ),
-                  const Spacer(),
-                  if (route != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: FahhColors.goldenYellowTintDark,
-                        borderRadius: BorderRadius.circular(FahhRadii.pill),
-                        border: Border.all(
-                          color: FahhColors.goldenYellowElectric,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.alt_route_rounded,
-                            size: 13,
-                            color: FahhColors.goldenYellowElectric,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '≤ ${route.maxDetourKm.toStringAsFixed(0)} km detour',
-                            style: const TextStyle(
-                              fontFamily: FahhTypography.monoFontFamily,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: FahhColors.goldenYellowElectric,
+                  const SizedBox(width: 8),
+                  const Tooltip(
+                    message: 'Rider navigation',
+                    child: FahhRiderBadge(size: 36),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: route == null
+                          ? const SizedBox.shrink()
+                          : Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: FahhColors.goldenYellowTintDark,
+                                borderRadius: BorderRadius.circular(
+                                  FahhRadii.pill,
+                                ),
+                                border: Border.all(
+                                  color: FahhColors.goldenYellowElectric,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.alt_route_rounded,
+                                    size: 13,
+                                    color: FahhColors.goldenYellowElectric,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      '≤ ${route.maxDetourKm.toStringAsFixed(0)} km detour',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontFamily:
+                                            FahhTypography.monoFontFamily,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: FahhColors.goldenYellowElectric,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
                     ),
-                  const Spacer(),
+                  ),
+                  const SizedBox(width: 8),
                   _RadarButton(
                     icon: Icons.stop_circle_outlined,
                     onTap: _ending ? null : _endRoute,
@@ -233,7 +252,7 @@ class _EnRouteRadarScreenState extends ConsumerState<EnRouteRadarScreen> {
                 child: Row(
                   children: [
                     const Icon(
-                      Icons.local_shipping_rounded,
+                      Icons.delivery_dining_rounded,
                       color: FahhColors.successDark,
                     ),
                     const SizedBox(width: 8),
@@ -262,10 +281,10 @@ class _EnRouteRadarScreenState extends ConsumerState<EnRouteRadarScreen> {
               return Container(
                 decoration: const BoxDecoration(
                   color: FahhColors.stealthCanvas,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(26),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+                  border: Border(
+                    top: BorderSide(color: FahhColors.stealthBorder),
                   ),
-                  border: Border(top: BorderSide(color: FahhColors.stealthBorder)),
                 ),
                 child: ListView(
                   controller: controller,
@@ -292,7 +311,9 @@ class _EnRouteRadarScreenState extends ConsumerState<EnRouteRadarScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            matches.isEmpty ? 'Scanning your route' : 'Live radar',
+                            matches.isEmpty
+                                ? 'Scanning your route'
+                                : 'Live radar',
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
                             ),

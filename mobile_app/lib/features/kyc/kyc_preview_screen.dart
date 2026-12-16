@@ -41,7 +41,7 @@ class KycPreviewScreen extends ConsumerWidget {
                     height: 92,
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stack) => const Icon(
-                      Icons.two_wheeler,
+                      Icons.delivery_dining_rounded,
                       size: 72,
                       color: FahhColors.jetBlack,
                     ),
@@ -140,7 +140,9 @@ class KycPreviewScreen extends ConsumerWidget {
               )
             else
               FahhPrimaryButton(
-                label: pending ? 'View pending verification' : 'Become a Captain',
+                label: pending
+                    ? 'View pending verification'
+                    : 'Become a Captain',
                 icon: pending
                     ? Icons.hourglass_top_rounded
                     : Icons.arrow_forward_rounded,

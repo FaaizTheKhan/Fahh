@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/models/enums.dart';
 import '../../core/models/parcel_draft.dart';
 import '../../core/models/place.dart';
@@ -22,7 +23,10 @@ import '../../shared/widgets/fahh_map.dart';
 
 /// Screen 05 — Item / Parcel details (step 1 of 4).
 class ParcelDetailsScreen extends ConsumerStatefulWidget {
-  const ParcelDetailsScreen({super.key, this.initialType = DeliveryType.localParcel});
+  const ParcelDetailsScreen({
+    super.key,
+    this.initialType = DeliveryType.localParcel,
+  });
 
   final DeliveryType initialType;
 
@@ -40,7 +44,7 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
   String _category = ParcelCategories.parcels;
   String? _error;
   List<LatLng> _routePoints = const [];
-  LatLng _mapCenter = const LatLng(24.8607, 67.0011);
+  LatLng _mapCenter = const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
   bool _draggingPin = false;
   bool _routing = false;
   bool _locating = false;
@@ -50,7 +54,8 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final current = ref.read(parcelDraftProvider);
-      if (current.itemName.isEmpty && current.deliveryType != widget.initialType) {
+      if (current.itemName.isEmpty &&
+          current.deliveryType != widget.initialType) {
         ref.read(parcelDraftProvider.notifier).start(widget.initialType);
       } else if (current.itemName.isEmpty) {
         ref.read(parcelDraftProvider.notifier).start(widget.initialType);
@@ -67,7 +72,7 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
           _mapCenter =
               draft.pickupPoint ??
               draft.dropoffPoint ??
-              const LatLng(24.8607, 67.0011);
+              const LatLng(AppConfig.defaultLat, AppConfig.defaultLng);
         });
       }
       _refreshRoute();
@@ -86,9 +91,10 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
     }
     setState(() => _routing = true);
     try {
-      final route = await ref
-          .read(osrmServiceProvider)
-          .route([pickup, dropoff]);
+      final route = await ref.read(osrmServiceProvider).route([
+        pickup,
+        dropoff,
+      ]);
       if (!mounted) return;
       setState(() => _routePoints = route.points);
       ref
@@ -203,10 +209,7 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
             .update(
               (d) => isPickup
                   ? d.copyWith(pickup: place, pickupLabel: place.shortLabel)
-                  : d.copyWith(
-                      dropoff: place,
-                      dropoffLabel: place.shortLabel,
-                    ),
+                  : d.copyWith(dropoff: place, dropoffLabel: place.shortLabel),
             );
         setState(() => _mapCenter = point);
         await _refreshRoute();
@@ -236,7 +239,9 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
         ? 'Tell us what you are sending'
         : null;
     final nameError = Validators.name(_recipientNameController.text);
-    final phoneError = Validators.recipientPhone(_recipientPhoneController.text);
+    final phoneError = Validators.recipientPhone(
+      _recipientPhoneController.text,
+    );
     final draft = ref.read(parcelDraftProvider);
     final routeError = !draft.hasRoute
         ? 'Choose pickup and drop-off locations'
@@ -310,7 +315,12 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
             labels: const ['Details', 'Seal', 'Declare', 'Fare'],
           ),
           const SizedBox(height: 18),
-          Text('What is it?', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            'What is it?',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -374,7 +384,12 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          Text('Weight / size', style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            'Weight / size',
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -399,7 +414,10 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
                         ? FahhColors.goldenYellowExact
                         : FahhColors.daylightBorder,
                   ),
-                  labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                  labelStyle: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
             ],
           ),
@@ -564,9 +582,7 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
           ),
           const SizedBox(height: 10),
           AddressSearchField(
-            key: ValueKey(
-              'pickup-${draft.pickup?.lat}-${draft.pickup?.lng}',
-            ),
+            key: ValueKey('pickup-${draft.pickup?.lat}-${draft.pickup?.lng}'),
             label: 'Pickup',
             hint: 'Shop, kitchen or home',
             icon: Icons.storefront_outlined,
@@ -619,7 +635,9 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
           TextField(
             controller: _valueController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
             decoration: const InputDecoration(
               labelText: 'Declared value (optional)',
               hintText: 'e.g. 2500',
@@ -664,7 +682,9 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
           const SizedBox(height: 12),
           Text(
             'Payment method',
-            style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -711,7 +731,8 @@ class _ParcelDetailsScreenState extends ConsumerState<ParcelDetailsScreen> {
                     ),
                   ),
                 ),
-                if (method != PaymentMethod.values.last) const SizedBox(width: 8),
+                if (method != PaymentMethod.values.last)
+                  const SizedBox(width: 8),
               ],
             ],
           ),

@@ -42,14 +42,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           onRetry: () => ref.read(historyProvider.notifier).refresh(),
         ),
         data: (history) {
-          final entries = history.entries.where((entry) {
-            return switch (_filter) {
-              1 => !entry.isEarning,
-              2 => entry.isEarning,
-              3 => entry.isEarning,
-              _ => true,
-            };
-          }).toList(growable: false);
+          final entries = history.entries
+              .where((entry) {
+                return switch (_filter) {
+                  1 => !entry.isEarning,
+                  2 => entry.isEarning,
+                  3 => entry.isEarning,
+                  _ => true,
+                };
+              })
+              .toList(growable: false);
 
           return RefreshIndicator(
             color: FahhColors.goldenYellowExact,
@@ -123,10 +125,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                               'will appear here with earnings.'
                         : 'Your deliveries will appear here with receipts and '
                               'status updates.',
-                    actionLabel: captain ? 'Set your route' : 'Start your first fahh',
-                    onAction: () => context.go(
-                      captain ? '/captain/route' : '/app/home',
-                    ),
+                    actionLabel: captain
+                        ? 'Set your route'
+                        : 'Start your first fahh',
+                    onAction: () =>
+                        context.go(captain ? '/captain/route' : '/app/home'),
                   )
                 else
                   for (final entry in entries) ...[
@@ -175,7 +178,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 children: [
                   FahhIconBadge(
                     icon: entry.isEarning
-                        ? Icons.two_wheeler
+                        ? Icons.delivery_dining_rounded
                         : Icons.inventory_2_outlined,
                     size: 42,
                   ),
@@ -294,7 +297,7 @@ class _HistoryTile extends StatelessWidget {
         children: [
           FahhIconBadge(
             icon: entry.isEarning
-                ? Icons.two_wheeler
+                ? Icons.delivery_dining_rounded
                 : switch (parcel?.deliveryType) {
                     DeliveryType.foodExpress => Icons.ramen_dining_rounded,
                     DeliveryType.intercityEnroute => Icons.train_outlined,
