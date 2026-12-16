@@ -77,7 +77,10 @@ class ParcelRepository {
   Future<ParcelTracking> fetchTracking(String parcelId) async {
     final parcel = await fetchParcel(parcelId);
     if (parcel == null) {
-      throw const FahhException('PARCEL_NOT_FOUND', 'This parcel no longer exists.');
+      throw const FahhException(
+        'PARCEL_NOT_FOUND',
+        'This parcel no longer exists.',
+      );
     }
     final assignment = await fetchAssignment(parcelId);
     final captain = assignment == null
@@ -219,7 +222,10 @@ class ParcelRepository {
         } on Object {
           // Polling fallback.
         }
-        poll = Timer.periodic(const Duration(seconds: 6), (_) => unawaited(emit()));
+        poll = Timer.periodic(
+          const Duration(seconds: 6),
+          (_) => unawaited(emit()),
+        );
       },
       onCancel: () async {
         cancelled = true;
@@ -278,16 +284,20 @@ class ParcelRepository {
     } on Object {
       profiles = const {};
     }
-    final presences = routes
-        .map(
-          (route) => CaptainPresence(
-            route: route,
-            captain: profiles[route.captainId],
-            distanceFromUserMeters: _distance(userPoint, route.originGeo),
-          ),
-        )
-        .toList(growable: false)
-      ..sort((a, b) => a.distanceFromUserMeters.compareTo(b.distanceFromUserMeters));
+    final presences =
+        routes
+            .map(
+              (route) => CaptainPresence(
+                route: route,
+                captain: profiles[route.captainId],
+                distanceFromUserMeters: _distance(userPoint, route.originGeo),
+              ),
+            )
+            .toList(growable: false)
+          ..sort(
+            (a, b) =>
+                a.distanceFromUserMeters.compareTo(b.distanceFromUserMeters),
+          );
     return presences;
   }
 

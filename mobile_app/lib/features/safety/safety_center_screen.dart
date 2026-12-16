@@ -33,12 +33,13 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen>
   @override
   void initState() {
     super.initState();
-    _hold = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.completed) _triggerSos();
-      });
+    _hold =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1000),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed) _triggerSos();
+        });
   }
 
   @override
@@ -94,9 +95,8 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen>
               Text(
                 'Your live location is copied and ready to share. Rescue 1122 '
                 'was dialled. Send the alert to your emergency contacts now.',
-                style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(
-                  height: 1.45,
-                ),
+                style: Theme.of(sheetContext).textTheme.bodyMedium
+                    ?.copyWith(height: 1.45),
               ),
               const SizedBox(height: 14),
               if (contacts.isEmpty)
@@ -116,10 +116,7 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen>
                     subtitle: Text(contact.phone),
                     onTap: () async {
                       Navigator.of(sheetContext).pop();
-                      await ExternalActions.sms(
-                        contact.phone,
-                        body: message,
-                      );
+                      await ExternalActions.sms(contact.phone, body: message);
                     },
                   ),
               const SizedBox(height: 8),
@@ -141,9 +138,7 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen>
   Future<void> _toggleLiveShare(bool enabled) async {
     try {
       if (enabled) {
-        final point = await ref
-            .read(locationServiceProvider)
-            .currentPoint();
+        final point = await ref.read(locationServiceProvider).currentPoint();
         final profile = ref.read(profileProvider).value;
         await ref.read(liveTripShareProvider.notifier).setEnabled(true);
         final link = ExternalActions.liveTripLink(
@@ -185,9 +180,8 @@ class _SafetyCenterScreenState extends ConsumerState<SafetyCenterScreen>
             children: [
               Text(
                 'Add emergency contact',
-                style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(sheetContext).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -614,11 +608,7 @@ class _SosButton extends StatelessWidget {
 }
 
 class _TipCard extends StatelessWidget {
-  const _TipCard({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
+  const _TipCard({required this.icon, required this.title, required this.body});
 
   final IconData icon;
   final String title;

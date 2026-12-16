@@ -25,12 +25,12 @@ class FahhCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
-    final surface = color ??
-        (captain
-            ? FahhColors.stealthSurface
-            : FahhColors.daylightSurface);
-    final border = borderColor ??
+    final captain = context.isFahhDarkUi;
+    final surface =
+        color ??
+        (captain ? FahhColors.stealthSurface : FahhColors.daylightSurface);
+    final border =
+        borderColor ??
         (captain ? FahhColors.stealthBorder : FahhColors.daylightBorder);
     final decorated = AnimatedContainer(
       duration: FahhMotion.modeSwitch,
@@ -73,7 +73,7 @@ class FahhHighlightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     return FahhCard(
       color:
           color ??
@@ -124,7 +124,7 @@ class FahhSectionHeader extends StatelessWidget {
             TextButton(
               onPressed: action,
               style: TextButton.styleFrom(
-                foregroundColor: context.isFahhCaptainMode
+                foregroundColor: context.isFahhDarkUi
                     ? FahhColors.goldenYellowElectric
                     : FahhColors.jetBlack,
               ),
@@ -153,7 +153,7 @@ class FahhIconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     return Container(
       width: size,
       height: size,
@@ -171,9 +171,7 @@ class FahhIconBadge extends StatelessWidget {
         size: size * 0.52,
         color:
             foreground ??
-            (captain
-                ? FahhColors.goldenYellowElectric
-                : FahhColors.jetBlack),
+            (captain ? FahhColors.goldenYellowElectric : FahhColors.jetBlack),
       ),
     );
   }
@@ -199,7 +197,7 @@ class FahhDetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     final muted = captain
         ? FahhColors.stealthTextSecondary
         : FahhColors.mutedSlate;
@@ -225,9 +223,7 @@ class FahhDetailRow extends StatelessWidget {
               textAlign: TextAlign.right,
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
-                color:
-                    valueColor ??
-                    theme.colorScheme.onSurface,
+                color: valueColor ?? theme.colorScheme.onSurface,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),

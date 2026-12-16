@@ -32,7 +32,7 @@ class FahhModeToggle extends ConsumerWidget {
     final approved = verification?.isApproved ?? false;
     final captain = mode == AppMode.captain;
     final height = compact ? 34.0 : 40.0;
-    final track = context.isFahhCaptainMode
+    final track = context.isFahhDarkUi
         ? const Color(0xFF1E1E24)
         : const Color(0xFFEFECE2);
 
@@ -63,7 +63,7 @@ class FahhModeToggle extends ConsumerWidget {
           color: track,
           borderRadius: BorderRadius.circular(FahhRadii.pill),
           border: Border.all(
-            color: context.isFahhCaptainMode
+            color: context.isFahhDarkUi
                 ? FahhColors.stealthBorder
                 : FahhColors.daylightBorder,
           ),
@@ -79,7 +79,7 @@ class FahhModeToggle extends ConsumerWidget {
                 heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: context.isFahhCaptainMode
+                    color: context.isFahhDarkUi
                         ? FahhColors.goldenYellowElectric
                         : FahhColors.goldenYellowExact,
                     borderRadius: BorderRadius.circular(FahhRadii.pill),
@@ -94,7 +94,7 @@ class FahhModeToggle extends ConsumerWidget {
                   icon: Icons.shopping_bag_outlined,
                   selected: !captain,
                   onTap: () => switchTo(AppMode.sender),
-                  dark: context.isFahhCaptainMode,
+                  dark: context.isFahhDarkUi,
                   compact: compact,
                 ),
                 _Segment(
@@ -104,7 +104,7 @@ class FahhModeToggle extends ConsumerWidget {
                       : Icons.lock_outline_rounded,
                   selected: captain,
                   onTap: () => switchTo(AppMode.captain),
-                  dark: context.isFahhCaptainMode,
+                  dark: context.isFahhDarkUi,
                   locked: !approved,
                   compact: compact,
                 ),

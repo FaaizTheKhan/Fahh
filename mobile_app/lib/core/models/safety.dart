@@ -11,11 +11,7 @@ class EmergencyContact {
   final String phone;
   final bool isPrimary;
 
-  EmergencyContact copyWith({
-    String? name,
-    String? phone,
-    bool? isPrimary,
-  }) {
+  EmergencyContact copyWith({String? name, String? phone, bool? isPrimary}) {
     return EmergencyContact(
       id: id,
       name: name ?? this.name,
@@ -33,7 +29,9 @@ class EmergencyContact {
 
   factory EmergencyContact.fromJson(Map<String, dynamic> map) {
     return EmergencyContact(
-      id: (map['id'] as String?) ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      id:
+          (map['id'] as String?) ??
+          DateTime.now().microsecondsSinceEpoch.toString(),
       name: (map['name'] as String?) ?? 'Emergency contact',
       phone: (map['phone'] as String?) ?? '',
       isPrimary: map['isPrimary'] as bool? ?? false,

@@ -10,45 +10,43 @@ import 'auth_providers.dart';
 /// * Sender — parcels they created, with spend.
 /// * Captain — assigned trips, with net earnings.
 class HistoryView {
-  const HistoryView({
-    required this.senderParcels,
-    required this.captainTrips,
-  });
+  const HistoryView({required this.senderParcels, required this.captainTrips});
 
   final List<Parcel> senderParcels;
   final List<TripAssignment> captainTrips;
 
   List<HistoryEntry> get entries {
-    final items = <HistoryEntry>[
-      ...senderParcels.map(
-        (parcel) => HistoryEntry(
-          id: parcel.id,
-          parcel: parcel,
-          title: '${parcel.itemLabel} — ${parcel.pickupLabel}',
-          subtitle: '${parcel.dropoffLabel} • ${parcel.status.label}',
-          amount: parcel.fareAmount,
-          createdAt: parcel.createdAt,
-          isEarning: false,
-        ),
-      ),
-      ...captainTrips.map(
-        (trip) => HistoryEntry(
-          id: trip.id,
-          parcel: trip.parcel,
-          title:
-              'Trip: ${trip.parcel?.pickupLabel ?? 'Pickup'} → '
-              '${trip.parcel?.dropoffLabel ?? 'Drop-off'}',
-          subtitle: trip.isDelivered ? 'Completed' : 'In progress',
-          amount: trip.parcel?.netRate,
-          createdAt: trip.deliveredAt ?? trip.assignedAt,
-          isEarning: true,
-        ),
-      ),
-    ]..sort(
-      (a, b) => (b.createdAt ?? DateTime(0)).compareTo(
-        a.createdAt ?? DateTime(0),
-      ),
-    );
+    final items =
+        <HistoryEntry>[
+          ...senderParcels.map(
+            (parcel) => HistoryEntry(
+              id: parcel.id,
+              parcel: parcel,
+              title: '${parcel.itemLabel} — ${parcel.pickupLabel}',
+              subtitle: '${parcel.dropoffLabel} • ${parcel.status.label}',
+              amount: parcel.fareAmount,
+              createdAt: parcel.createdAt,
+              isEarning: false,
+            ),
+          ),
+          ...captainTrips.map(
+            (trip) => HistoryEntry(
+              id: trip.id,
+              parcel: trip.parcel,
+              title:
+                  'Trip: ${trip.parcel?.pickupLabel ?? 'Pickup'} → '
+                  '${trip.parcel?.dropoffLabel ?? 'Drop-off'}',
+              subtitle: trip.isDelivered ? 'Completed' : 'In progress',
+              amount: trip.parcel?.netRate,
+              createdAt: trip.deliveredAt ?? trip.assignedAt,
+              isEarning: true,
+            ),
+          ),
+        ]..sort(
+          (a, b) => (b.createdAt ?? DateTime(0)).compareTo(
+            a.createdAt ?? DateTime(0),
+          ),
+        );
     return items;
   }
 }

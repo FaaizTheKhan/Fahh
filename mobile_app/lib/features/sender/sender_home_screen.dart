@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' show Marker;
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +12,7 @@ import '../../core/models/enums.dart';
 import '../../core/models/parcel.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/providers/auth_providers.dart';
+import '../../core/providers/day_night_providers.dart';
 import '../../core/providers/parcel_providers.dart';
 import '../../core/providers/wallet_providers.dart';
 import '../../core/theme/fahh_theme.dart';
@@ -38,6 +42,7 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
   final ValueNotifier<double> _sheetExtent = ValueNotifier(_sheetInitial);
+  int _sheetFeelZone = 1;
 
   @override
   void initState() {
@@ -51,6 +56,13 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
     final size = _sheetController.size;
     if ((size - _sheetExtent.value).abs() > 0.001) {
       _sheetExtent.value = size;
+      // Subtle nudge feedback when the sheet crosses a rest zone, mirroring the
+      // light haptic detents of the reference ride-hailing sheet.
+      final zone = size < 0.34 ? 0 : (size < 0.62 ? 1 : 2);
+      if (zone != _sheetFeelZone) {
+        _sheetFeelZone = zone;
+        HapticFeedback.selectionClick();
+      }
     }
   }
 
@@ -60,6 +72,15 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
     _sheetController.dispose();
     _sheetExtent.dispose();
     super.dispose();
+  }
+
+  void _setCenter(LatLng point) {
+    final current = ref.read(senderMapCenterProvider);
+    if ((current.latitude - point.latitude).abs() < 1e-7 &&
+        (current.longitude - point.longitude).abs() < 1e-7) {
+      return;
+    }
+    ref.read(senderMapCenterProvider.notifier).set(point);
   }
 
   Future<void> _locate({bool silent = false}) async {
@@ -96,6 +117,14 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
     if (captain) return const CaptainHomeScreen();
 
     final theme = Theme.of(context);
+    final dark = context.isFahhDarkUi;
+    final border = context.fahhBorder;
+    final surface = context.fahhSurface;
+    final canvas = context.fahhCanvas;
+    final textPrimary = context.fahhTextPrimary;
+    final textSecondary = context.fahhTextSecondary;
+    final dayNight = ref.watch(dayNightProvider);
+    final night = ref.watch(isNightProvider);
     final center = ref.watch(senderMapCenterProvider);
     final nearby = ref.watch(nearbyCaptainsProvider).value ?? const [];
     final parcelsAsync = ref.watch(senderParcelsProvider);
@@ -132,268 +161,303 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
           ),
         ],
       ),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: FahhMapView(
-              center: center,
-              zoom: 13.8,
-              markers: [
-                Marker(
-                  point: center,
-                  width: 56,
-                  height: 56,
-                  child: const FahhMapPin(icon: Icons.trip_origin, pulse: true),
-                ),
-                for (final presence in nearby.take(8))
-                  Marker(
-                    point: presence.route.originGeo,
-                    width: 56,
-                    height: 56,
-                    child: FahhRiderPin(
-                      size: 36,
-                      badge: GeoMath.distanceLabel(
-                        presence.distanceFromUserMeters,
-                      ),
-                    ),
-                  ),
-              ],
-              polylines: [
-                for (final presence in nearby.take(3))
-                  if (presence.route.routePolyline.length >= 2)
-                    routePolyline(
-                      presence.route.routePolyline,
-                      color: FahhColors.goldenYellowRich.withValues(
-                        alpha: 0.55,
-                      ),
-                      width: 3,
-                    ),
-              ],
-              onTap: (point) =>
-                  ref.read(senderMapCenterProvider.notifier).set(point),
-              padding: 80,
-            ),
-          ),
-          Positioned(
-            top: 12,
-            left: 16,
-            right: 16,
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: FahhColors.daylightSurface,
-                    borderRadius: BorderRadius.circular(FahhRadii.pill),
-                    border: Border.all(color: FahhColors.daylightBorder),
-                    boxShadow: FahhShadows.consumerCard,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: FahhColors.successLight,
-                          shape: BoxShape.circle,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final sheetHeight = constraints.maxHeight;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: FahhMapView(
+                  center: center,
+                  zoom: 13.8,
+                  markers: [
+                    for (final presence in nearby.take(8))
+                      Marker(
+                        point: presence.route.originGeo,
+                        width: 56,
+                        height: 56,
+                        child: FahhRiderPin(
+                          size: 36,
+                          badge: GeoMath.distanceLabel(
+                            presence.distanceFromUserMeters,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${nearby.length} Captains nearby',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: FahhColors.jetBlack,
+                  ],
+                  polylines: [
+                    for (final presence in nearby.take(3))
+                      if (presence.route.routePolyline.length >= 2)
+                        routePolyline(
+                          presence.route.routePolyline,
+                          color: FahhColors.goldenYellowRich.withValues(
+                            alpha: dark ? 0.8 : 0.55,
+                          ),
+                          width: 3,
                         ),
-                      ),
-                    ],
+                  ],
+                  onTap: _setCenter,
+                  onCenterChanged: _setCenter,
+                  padding: 80,
+                ),
+              ),
+              // Fixed centre pin/crosshair: drag the map underneath it to move
+              // the pickup point, like the inDrive-style home map.
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(
+                    child: FahhMapPin(icon: Icons.trip_origin, pulse: true),
                   ),
                 ),
-                const Spacer(),
-                _MapButton(
-                  icon: Icons.my_location_rounded,
-                  tooltip: 'Locate Me',
-                  onTap: () => _locate(),
-                ),
-              ],
-            ),
-          ),
-          DraggableScrollableSheet(
-            controller: _sheetController,
-            initialChildSize: _sheetInitial,
-            minChildSize: _sheetMin,
-            maxChildSize: _sheetMax,
-            builder: (context, scrollController) {
-              return Container(
-                decoration: BoxDecoration(
-                  color: FahhColors.daylightCanvas,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(26),
-                  ),
-                  boxShadow: FahhShadows.consumerFloatingPill,
-                ),
-                child: ListView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 132),
+              ),
+              Positioned(
+                top: 12,
+                left: 16,
+                child: _NearbyCaptainsPill(count: nearby.length),
+              ),
+              Positioned(
+                top: 12,
+                right: 16,
+                child: Row(
                   children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: FahhColors.daylightBorder,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+                    _MapButton(
+                      icon: night
+                          ? Icons.light_mode_rounded
+                          : Icons.dark_mode_rounded,
+                      tooltip: 'Appearance: ${dayNight.override.label}',
+                      onTap: () async {
+                        await ref
+                            .read(dayNightProvider.notifier)
+                            .cycleOverride();
+                        final next = ref.read(dayNightProvider).override;
+                        if (context.mounted) {
+                          showFahhSnack(
+                            context,
+                            next == DayNightOverride.auto
+                                ? 'Appearance set to Auto — switches at 6 PM and 6 AM.'
+                                : 'Appearance set to ${next.label}.',
+                          );
+                        }
+                      },
+                      dark: dark,
+                      surface: surface,
+                      border: border,
                     ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Fahh something today?',
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        if (wallet != null)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: FahhColors.daylightSurfaceSubtle,
-                              borderRadius: BorderRadius.circular(
-                                FahhRadii.pill,
-                              ),
-                            ),
-                            child: Text(
-                              FahhFormat.pkr(wallet.balance, decimals: true),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    if (active != null) ...[
-                      _ActiveParcelCard(parcel: active),
-                      const SizedBox(height: 14),
-                    ],
-                    _QuickLaunchCard(
-                      title: 'Cravings / Food Drop',
-                      subtitle: "Don't cook, just fahh!",
-                      icon: Icons.ramen_dining_rounded,
-                      background: FahhColors.goldenYellowTintLight,
-                      border: FahhColors.goldenYellowExact,
-                      badge: 'HOT',
-                      badgeBackground: FahhColors.goldenYellowExact,
-                      badgeForeground: FahhColors.jetBlack,
-                      onTap: () => context.push('/create?type=FOOD_EXPRESS'),
-                    ),
-                    const SizedBox(height: 10),
-                    _QuickLaunchCard(
-                      title: 'Local Express Parcel',
-                      subtitle: 'Same-city door-to-door',
-                      icon: Icons.inventory_2_outlined,
-                      background: FahhColors.daylightSurface,
-                      border: FahhColors.daylightBorder,
-                      badge: 'CITY',
-                      badgeBackground: FahhColors.jetBlack,
-                      badgeForeground: FahhColors.goldenYellowExact,
-                      onTap: () => context.push('/create?type=LOCAL_PARCEL'),
-                    ),
-                    const SizedBox(height: 10),
-                    _QuickLaunchCard(
-                      title: 'Inter-City En-Route Saver',
-                      subtitle: 'Save up to 60% via commuters',
-                      icon: Icons.train_outlined,
-                      background: FahhColors.infoSurfaceLight,
-                      border: const Color(0xFFBFDBFE),
-                      badge: 'SAVE',
-                      badgeBackground: FahhColors.infoLight,
-                      badgeForeground: Colors.white,
-                      onTap: () =>
-                          context.push('/create?type=INTERCITY_ENROUTE'),
-                    ),
-                    const SizedBox(height: 16),
-                    FahhCard(
-                      color: FahhColors.daylightSurface,
-                      child: Row(
-                        children: [
-                          const FahhIconBadge(
-                            icon: Icons.shield_outlined,
-                            size: 38,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Pre-seal every parcel',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  'A photo baseline protects you if the parcel is opened.',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: FahhColors.mutedSlate,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => context.go('/app/safety'),
-                            child: const Text('Safety'),
-                          ),
-                        ],
-                      ),
+                    const SizedBox(width: 8),
+                    _MapButton(
+                      icon: Icons.my_location_rounded,
+                      tooltip: 'Locate Me',
+                      onTap: () => _locate(),
+                      dark: dark,
+                      surface: surface,
+                      border: border,
                     ),
                   ],
                 ),
-              );
-            },
-          ),
-          Positioned(
-            right: 18,
-            bottom: 0,
-            child: AnimatedBuilder(
-              animation: _sheetExtent,
-              builder: (context, child) {
-                final extent = _sheetExtent.value;
-                final t = (((extent - 0.46) / (0.74 - 0.46))).clamp(0.0, 1.0);
-                final width = 164 - (164 - 52) * t;
-                final height = 50 + 2 * t;
-                final lift = 24 + 44 * t;
-                return Padding(
-                  padding: EdgeInsets.only(bottom: lift),
-                  child: SizedBox(
-                    width: width,
-                    height: height,
-                    child: _NewDeliveryButton(
-                      collapsedProgress: t,
-                      onPressed: () =>
-                          context.push('/create?type=LOCAL_PARCEL'),
+              ),
+              DraggableScrollableSheet(
+                controller: _sheetController,
+                initialChildSize: _sheetInitial,
+                minChildSize: _sheetMin,
+                maxChildSize: _sheetMax,
+                builder: (context, scrollController) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: canvas,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(26),
+                      ),
+                      border: Border.all(
+                        color: border.withValues(alpha: dark ? 1 : 0.6),
+                      ),
+                      boxShadow: dark
+                          ? FahhShadows.captainCard
+                          : FahhShadows.consumerFloatingPill,
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+                    child: ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                      children: [
+                        Center(
+                          child: AnimatedBuilder(
+                            animation: _sheetExtent,
+                            builder: (context, _) {
+                              final expanded =
+                                  ((_sheetExtent.value - _sheetInitial) /
+                                          (_sheetMax - _sheetInitial))
+                                      .clamp(0.0, 1.0);
+                              return Container(
+                                width: 38 + 12 * expanded,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: Color.lerp(
+                                    border,
+                                    FahhColors.goldenYellowExact,
+                                    expanded * 0.85,
+                                  ),
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Fahh something today?',
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            if (wallet != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: context.fahhSurfaceSubtle,
+                                  borderRadius: BorderRadius.circular(
+                                    FahhRadii.pill,
+                                  ),
+                                ),
+                                child: Text(
+                                  FahhFormat.pkr(
+                                    wallet.balance,
+                                    decimals: true,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: textPrimary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        if (active != null) ...[
+                          _ActiveParcelCard(parcel: active),
+                          const SizedBox(height: 14),
+                        ],
+                        _QuickLaunchCard(
+                          title: 'Cravings / Food Drop',
+                          subtitle: "Don't cook, just fahh!",
+                          icon: Icons.ramen_dining_rounded,
+                          background: FahhColors.goldenYellowTintLight,
+                          border: FahhColors.goldenYellowExact,
+                          badge: 'HOT',
+                          badgeBackground: FahhColors.goldenYellowExact,
+                          badgeForeground: FahhColors.jetBlack,
+                          onTap: () =>
+                              context.push('/create?type=FOOD_EXPRESS'),
+                        ),
+                        const SizedBox(height: 10),
+                        _QuickLaunchCard(
+                          title: 'Local Express Parcel',
+                          subtitle: 'Same-city door-to-door',
+                          icon: Icons.inventory_2_outlined,
+                          background: FahhColors.daylightSurface,
+                          border: FahhColors.daylightBorder,
+                          badge: 'CITY',
+                          badgeBackground: FahhColors.jetBlack,
+                          badgeForeground: FahhColors.goldenYellowExact,
+                          onTap: () =>
+                              context.push('/create?type=LOCAL_PARCEL'),
+                        ),
+                        const SizedBox(height: 10),
+                        _QuickLaunchCard(
+                          title: 'Inter-City En-Route Saver',
+                          subtitle: 'Save up to 60% via commuters',
+                          icon: Icons.train_outlined,
+                          background: FahhColors.infoSurfaceLight,
+                          border: const Color(0xFFBFDBFE),
+                          badge: 'SAVE',
+                          badgeBackground: FahhColors.infoLight,
+                          badgeForeground: Colors.white,
+                          onTap: () =>
+                              context.push('/create?type=INTERCITY_ENROUTE'),
+                        ),
+                        const SizedBox(height: 16),
+                        FahhCard(
+                          color: surface,
+                          child: Row(
+                            children: [
+                              const FahhIconBadge(
+                                icon: Icons.shield_outlined,
+                                size: 38,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Pre-seal every parcel',
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    Text(
+                                      'A photo baseline protects you if the parcel is opened.',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: textSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => context.go('/app/safety'),
+                                child: const Text('Safety'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              // The FAB rides the top edge of the draggable sheet and morphs
+              // from "+ New Delivery" into a compact "+" as the sheet expands.
+              AnimatedBuilder(
+                animation: _sheetExtent,
+                builder: (context, child) {
+                  final extent = _sheetExtent.value;
+                  final sheetTopEdge = sheetHeight * extent;
+                  final bottom = math.min(
+                    sheetTopEdge + 10,
+                    math.max(72.0, sheetHeight - 128),
+                  );
+                  final t =
+                      (((extent - _sheetInitial) / (_sheetMax - _sheetInitial)))
+                          .clamp(0.0, 1.0);
+                  final width = 170 - (170 - 54) * t;
+                  final height = 50 - 2 * t;
+                  return Positioned(
+                    right: 16,
+                    bottom: bottom,
+                    child: SizedBox(
+                      width: width,
+                      height: height,
+                      child: _NewDeliveryButton(
+                        collapsedProgress: t,
+                        onPressed: () =>
+                            context.push('/create?type=LOCAL_PARCEL'),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -468,6 +532,28 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    ref.read(isNightProvider)
+                        ? Icons.dark_mode_rounded
+                        : Icons.light_mode_rounded,
+                  ),
+                  title: const Text('Appearance'),
+                  subtitle: const Text('Automatic day/night (6 PM – 6 AM)'),
+                  trailing: Text(
+                    ref.read(dayNightProvider).override.label,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  onTap: () async {
+                    await ref.read(dayNightProvider.notifier).cycleOverride();
+                    if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                    if (context.mounted) {
+                      final next = ref.read(dayNightProvider).override;
+                      showFahhSnack(context, 'Appearance: ${next.label}');
+                    }
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.logout_rounded),
                   title: const Text('Sign out'),
                   onTap: () async {
@@ -485,6 +571,54 @@ class _SenderHomeScreenState extends ConsumerState<SenderHomeScreen> {
   }
 }
 
+class _NearbyCaptainsPill extends StatelessWidget {
+  const _NearbyCaptainsPill({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.isFahhDarkUi;
+    final label = count == 1 ? '1 Captain nearby' : '$count Captains nearby';
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 210),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      decoration: BoxDecoration(
+        color: context.fahhSurface,
+        borderRadius: BorderRadius.circular(FahhRadii.pill),
+        border: Border.all(color: context.fahhBorder),
+        boxShadow: dark ? FahhShadows.captainCard : FahhShadows.consumerCard,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: dark ? FahhColors.successDark : FahhColors.successLight,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: context.fahhTextPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _NewDeliveryButton extends StatelessWidget {
   const _NewDeliveryButton({
     required this.collapsedProgress,
@@ -497,43 +631,47 @@ class _NewDeliveryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = collapsedProgress.clamp(0.0, 1.0);
+    final horizontal = 16 - (16 - 15) * t;
     return Tooltip(
       message: 'New Delivery',
       child: Material(
         color: FahhColors.goldenYellowExact,
-        elevation: 6,
-        shadowColor: Colors.black.withValues(alpha: 0.24),
+        elevation: 8,
+        shadowColor: Colors.black.withValues(alpha: 0.32),
         borderRadius: BorderRadius.circular(FahhRadii.pill),
         child: InkWell(
           borderRadius: BorderRadius.circular(FahhRadii.pill),
           onTap: onPressed,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(FahhRadii.pill),
-            child: OverflowBox(
-              alignment: Alignment.center,
-              maxWidth: 220,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: horizontal),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(
                     Icons.add_rounded,
-                    size: 24,
+                    size: 22,
                     color: FahhColors.jetBlack,
                   ),
-                  if (t < 1)
-                    Opacity(
-                      opacity: (1 - t).clamp(0.0, 1.0),
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 8 * (1 - t)),
-                        child: const Text(
-                          'New Delivery',
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w800,
-                            color: FahhColors.jetBlack,
+                  if (t < 0.999)
+                    ClipRect(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: (1 - t).clamp(0.0, 1.0),
+                        child: Padding(
+                          padding: EdgeInsets.only(left: 8 * (1 - t)),
+                          child: const Text(
+                            'New Delivery',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
+                              color: FahhColors.jetBlack,
+                            ),
                           ),
                         ),
                       ),
@@ -549,23 +687,46 @@ class _NewDeliveryButton extends StatelessWidget {
 }
 
 class _MapButton extends StatelessWidget {
-  const _MapButton({required this.icon, required this.onTap, this.tooltip});
+  const _MapButton({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.dark = false,
+    this.surface,
+    this.border,
+  });
+
   final IconData icon;
   final VoidCallback onTap;
   final String? tooltip;
+  final bool dark;
+  final Color? surface;
+  final Color? border;
 
   @override
   Widget build(BuildContext context) {
     final button = Material(
-      color: FahhColors.daylightSurface,
-      shape: const CircleBorder(),
+      color:
+          surface ??
+          (dark ? FahhColors.stealthSurface : FahhColors.daylightSurface),
+      shape: CircleBorder(
+        side: BorderSide(
+          color:
+              border ??
+              (dark ? FahhColors.stealthBorder : FahhColors.daylightBorder),
+        ),
+      ),
       elevation: 2,
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(9),
-          child: Icon(icon, size: 20, color: FahhColors.jetBlack),
+          child: Icon(
+            icon,
+            size: 20,
+            color: dark ? FahhColors.goldenYellowElectric : FahhColors.jetBlack,
+          ),
         ),
       ),
     );
@@ -600,15 +761,30 @@ class _QuickLaunchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dark = context.isFahhDarkUi;
+    final resolvedBackground = dark
+        ? switch (background) {
+            FahhColors.daylightSurface => FahhColors.stealthSurface,
+            FahhColors.infoSurfaceLight => FahhColors.infoSurfaceDark,
+            _ => FahhColors.goldenYellowTintDark,
+          }
+        : background;
+    final resolvedBorder = dark
+        ? switch (border) {
+            FahhColors.daylightBorder => FahhColors.stealthBorder,
+            FahhColors.goldenYellowExact => FahhColors.goldenYellowElectric,
+            _ => FahhColors.infoDark.withValues(alpha: 0.45),
+          }
+        : border;
     return FahhPressable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: background,
+          color: resolvedBackground,
           borderRadius: BorderRadius.circular(FahhRadii.lg),
-          border: Border.all(color: border),
-          boxShadow: FahhShadows.consumerCard,
+          border: Border.all(color: resolvedBorder),
+          boxShadow: dark ? FahhShadows.captainCard : FahhShadows.consumerCard,
         ),
         child: Row(
           children: [
@@ -630,14 +806,14 @@ class _QuickLaunchCard extends StatelessWidget {
                     title,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: FahhColors.jetBlack,
+                      color: context.fahhTextPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: FahhColors.mutedSlate,
+                      color: context.fahhTextSecondary,
                     ),
                   ),
                 ],
@@ -646,7 +822,9 @@ class _QuickLaunchCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: badgeBackground,
+                color: dark && badgeBackground == FahhColors.jetBlack
+                    ? FahhColors.stealthSurfaceElevated
+                    : badgeBackground,
                 borderRadius: BorderRadius.circular(FahhRadii.pill),
               ),
               child: Text(
@@ -659,7 +837,7 @@ class _QuickLaunchCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: FahhColors.jetBlack),
+            Icon(Icons.chevron_right_rounded, color: context.fahhTextPrimary),
           ],
         ),
       ),
@@ -704,7 +882,7 @@ class _ActiveParcelCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: FahhColors.mutedSlate,
+                    color: context.fahhTextSecondary,
                   ),
                 ),
               ],

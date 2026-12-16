@@ -70,15 +70,11 @@ class ParcelDraft {
   bool get isReadyToBroadcast =>
       isDetailsComplete && hasPhoto && safetyAccepted && hasRoute;
 
-  String get pickupText => (pickupLabel.isNotEmpty
-      ? pickupLabel
-      : pickup?.shortLabel) ??
-      '';
+  String get pickupText =>
+      (pickupLabel.isNotEmpty ? pickupLabel : pickup?.shortLabel) ?? '';
 
-  String get dropoffText => (dropoffLabel.isNotEmpty
-      ? dropoffLabel
-      : dropoff?.shortLabel) ??
-      '';
+  String get dropoffText =>
+      (dropoffLabel.isNotEmpty ? dropoffLabel : dropoff?.shortLabel) ?? '';
 
   LatLng? get pickupPoint => pickup?.point;
   LatLng? get dropoffPoint => dropoff?.point;

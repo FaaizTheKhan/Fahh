@@ -64,7 +64,8 @@ class KycDraftController extends Notifier<KycDraft> {
 
   void reset() => state = const KycDraft();
 
-  void update(KycDraft Function(KycDraft draft) change) => state = change(state);
+  void update(KycDraft Function(KycDraft draft) change) =>
+      state = change(state);
 }
 
 /// Uploads the four documents to `fahh-kyc-docs/{auth.uid()}/…` and inserts the

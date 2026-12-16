@@ -173,9 +173,8 @@ class _SafetyDeclarationScreenState
             children: [
               Text(
                 'FAHH safety policy',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               const Text(

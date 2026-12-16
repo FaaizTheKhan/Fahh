@@ -97,31 +97,37 @@ class LiveSearchingScreen extends ConsumerWidget {
             ),
           ),
           Positioned(
-            top: 78,
-            right: 16,
+            top: MediaQuery.paddingOf(context).top + 74,
+            left: 16,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
               decoration: BoxDecoration(
-                color: FahhColors.daylightSurface,
+                color: context.fahhSurface,
                 borderRadius: BorderRadius.circular(FahhRadii.pill),
-                border: Border.all(color: FahhColors.daylightBorder),
-                boxShadow: FahhShadows.consumerCard,
+                border: Border.all(color: context.fahhBorder),
+                boxShadow: context.isFahhDarkUi
+                    ? FahhShadows.captainCard
+                    : FahhShadows.consumerCard,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.radar_rounded,
                     size: 14,
-                    color: FahhColors.successLight,
+                    color: context.isFahhDarkUi
+                        ? FahhColors.successDark
+                        : FahhColors.successLight,
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    '${nearby.length} Captains nearby',
-                    style: const TextStyle(
+                    nearby.length == 1
+                        ? '1 Captain nearby'
+                        : '${nearby.length} Captains nearby',
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: FahhColors.jetBlack,
+                      color: context.fahhTextPrimary,
                     ),
                   ),
                 ],
@@ -135,11 +141,13 @@ class LiveSearchingScreen extends ConsumerWidget {
             builder: (context, controller) {
               return Container(
                 decoration: BoxDecoration(
-                  color: FahhColors.daylightCanvas,
+                  color: context.fahhCanvas,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(26),
                   ),
-                  boxShadow: FahhShadows.consumerFloatingPill,
+                  boxShadow: context.isFahhDarkUi
+                      ? FahhShadows.captainCard
+                      : FahhShadows.consumerFloatingPill,
                 ),
                 child: ListView(
                   controller: controller,
@@ -150,7 +158,7 @@ class LiveSearchingScreen extends ConsumerWidget {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: FahhColors.daylightBorder,
+                          color: context.fahhBorder,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -186,7 +194,7 @@ class LiveSearchingScreen extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: FahhColors.mutedSlate,
+                        color: context.fahhTextSecondary,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -194,7 +202,7 @@ class LiveSearchingScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(FahhRadii.pill),
                       child: LinearProgressIndicator(
                         minHeight: 5,
-                        backgroundColor: FahhColors.daylightSurfaceSubtle,
+                        backgroundColor: context.fahhSurfaceSubtle,
                         color: FahhColors.goldenYellowExact,
                       ),
                     ),
@@ -235,7 +243,7 @@ class LiveSearchingScreen extends ConsumerWidget {
                                   dropoffLabel: parcel.dropoffLabel,
                                 ),
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: FahhColors.mutedSlate,
+                                  color: context.fahhTextSecondary,
                                   height: 1.4,
                                 ),
                               ),
@@ -285,7 +293,7 @@ class LiveSearchingScreen extends ConsumerWidget {
                                         '${GeoMath.distanceLabel(presence.distanceFromUserMeters)} away',
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
-                                              color: FahhColors.mutedSlate,
+                                              color: context.fahhTextSecondary,
                                             ),
                                       ),
                                     ],
@@ -312,7 +320,7 @@ class LiveSearchingScreen extends ConsumerWidget {
                       'any time before pickup and nothing is charged.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: FahhColors.textMuted,
+                        color: context.fahhTextSecondary,
                       ),
                     ),
                   ],

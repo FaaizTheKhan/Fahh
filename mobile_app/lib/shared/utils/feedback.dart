@@ -19,7 +19,7 @@ void showFahhSnack(
   SnackBarAction? action,
   Duration duration = const Duration(seconds: 3),
 }) {
-  final captain = context.isFahhCaptainMode;
+  final captain = context.isFahhDarkUi;
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   messenger
@@ -45,7 +45,9 @@ void showFahhSnack(
               error ? Icons.error_outline : Icons.check_circle_outline,
               size: 20,
               color: error
-                  ? (captain ? FahhColors.dangerDark : FahhColors.dangerSurfaceLight)
+                  ? (captain
+                        ? FahhColors.dangerDark
+                        : FahhColors.dangerSurfaceLight)
                   : FahhColors.goldenYellowExact,
             ),
             const SizedBox(width: 10),

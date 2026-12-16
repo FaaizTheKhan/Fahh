@@ -26,8 +26,7 @@ class LocationService {
 
   static const double throttleDistanceMeters = 15;
 
-  Future<LocationPermission> permissionStatus() =>
-      Geolocator.checkPermission();
+  Future<LocationPermission> permissionStatus() => Geolocator.checkPermission();
 
   /// Checks that device GPS is on and requests foreground location access.
   /// Reports a user-presentable failure message when unavailable.
@@ -47,8 +46,7 @@ class LocationService {
     if (status.isPermanentlyDenied || status.isRestricted) {
       return (
         granted: false,
-        message:
-            'Location is blocked. Open Settings → FAHH → Location to enable it.',
+        message: 'Location is blocked. Open Settings → FAHH → Location to enable it.',
       );
     }
     if (!status.isGranted) {
@@ -93,10 +91,7 @@ class LocationService {
     } on TimeoutException {
       final fallbackPosition = await lastKnown();
       if (fallbackPosition != null) {
-        return LatLng(
-          fallbackPosition.latitude,
-          fallbackPosition.longitude,
-        );
+        return LatLng(fallbackPosition.latitude, fallbackPosition.longitude);
       }
       rethrow;
     } on LocationServiceDisabledException {
@@ -106,10 +101,7 @@ class LocationService {
     } on Object {
       final fallbackPosition = await lastKnown();
       if (fallbackPosition != null) {
-        return LatLng(
-          fallbackPosition.latitude,
-          fallbackPosition.longitude,
-        );
+        return LatLng(fallbackPosition.latitude, fallbackPosition.longitude);
       }
       rethrow;
     }
@@ -137,8 +129,7 @@ class LocationService {
       ),
     )) {
       final now = DateTime.now();
-      if (lastEmitted != null &&
-          now.difference(lastEmitted) < minInterval) {
+      if (lastEmitted != null && now.difference(lastEmitted) < minInterval) {
         continue;
       }
       lastEmitted = now;

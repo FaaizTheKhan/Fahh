@@ -74,8 +74,10 @@ class OsrmService {
   }) async {
     final direct = await route([origin, destination]);
     final viaStops = await route([origin, pickup, dropoff, destination]);
-    final detour = (viaStops.distanceMeters - direct.distanceMeters)
-        .clamp(0, double.infinity);
+    final detour = (viaStops.distanceMeters - direct.distanceMeters).clamp(
+      0,
+      double.infinity,
+    );
     return RouteDetour(
       direct: direct,
       viaStops: viaStops,

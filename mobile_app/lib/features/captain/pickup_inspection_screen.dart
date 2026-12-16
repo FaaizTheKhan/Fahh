@@ -319,7 +319,8 @@ class _PickupInspectionScreenState
                         onSubmit: _verify,
                         submitting: _submitting,
                         submitLabel: 'Confirm pickup',
-                        helper: 'Ask the Sender for the 4 digits shown in their '
+                        helper:
+                            'Ask the Sender for the 4 digits shown in their '
                             'FAHH app. Never guess.',
                         errorText: _otpError,
                       ),

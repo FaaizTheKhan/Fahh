@@ -61,7 +61,10 @@ class StorageService {
   }) async {
     final bytes = await file.readAsBytes();
     if (bytes.isEmpty) {
-      throw const FahhException('EMPTY_FILE', 'That photo is empty. Try again.');
+      throw const FahhException(
+        'EMPTY_FILE',
+        'That photo is empty. Try again.',
+      );
     }
     if (bytes.length > maxBytes) {
       throw const FahhException(
@@ -107,7 +110,7 @@ class StorageService {
       throw const FahhException(
         'SETUP_REQUIRED',
         'FAHH is not connected to Supabase yet. Add SUPABASE_URL and '
-        'SUPABASE_ANON_KEY to mobile_app/.env (or pass --dart-define).',
+            'SUPABASE_ANON_KEY to mobile_app/.env (or pass --dart-define).',
       );
     }
     if (FahhSupabase.userId == null) {

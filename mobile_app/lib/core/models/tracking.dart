@@ -6,11 +6,7 @@ import 'user_profile.dart';
 
 /// Combined payload for the live Sender tracking screen.
 class ParcelTracking {
-  const ParcelTracking({
-    required this.parcel,
-    this.assignment,
-    this.captain,
-  });
+  const ParcelTracking({required this.parcel, this.assignment, this.captain});
 
   final Parcel parcel;
   final TripAssignment? assignment;

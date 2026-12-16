@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/config/app_config.dart';
 import 'core/models/enums.dart';
 import 'core/providers/auth_providers.dart';
+import 'core/providers/day_night_providers.dart';
 import 'core/theme/fahh_theme.dart';
 import 'router.dart';
 
@@ -14,12 +15,13 @@ class FahhApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(modeProvider);
     final isCaptain = mode == AppMode.captain;
+    final isNight = ref.watch(isNightProvider);
     return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: FahhTheme.consumerLight,
-      darkTheme: FahhTheme.captainDark,
-      themeMode: isCaptain ? ThemeMode.dark : ThemeMode.light,
+      darkTheme: isCaptain ? FahhTheme.captainDark : FahhTheme.senderNight,
+      themeMode: (isCaptain || isNight) ? ThemeMode.dark : ThemeMode.light,
       themeAnimationDuration: FahhMotion.modeSwitch,
       themeAnimationCurve: FahhMotion.modeSwitchCurve,
       routerConfig: ref.watch(routerProvider),

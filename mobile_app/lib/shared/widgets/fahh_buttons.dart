@@ -32,19 +32,17 @@ class FahhPrimaryButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: FahhColors.goldenYellowExact,
           foregroundColor: FahhColors.jetBlack,
-          disabledBackgroundColor: context.isFahhCaptainMode
+          disabledBackgroundColor: context.isFahhDarkUi
               ? FahhColors.stealthSurfaceElevated
               : FahhColors.daylightSurfaceSubtle,
-          disabledForegroundColor: context.isFahhCaptainMode
+          disabledForegroundColor: context.isFahhDarkUi
               ? FahhColors.subtleGrey
               : FahhColors.textMuted,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(FahhRadii.md),
           ),
-          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.2,
-          ),
+          textStyle: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 0.2),
         ),
         child: loading
             ? const SizedBox(
@@ -91,18 +89,16 @@ class FahhSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     final accent = captain
         ? FahhColors.goldenYellowElectric
         : FahhColors.jetBlack;
     final color = switch (tone) {
       FahhSecondaryTone.accent => accent,
-      FahhSecondaryTone.danger => captain
-          ? FahhColors.dangerDark
-          : FahhColors.dangerLight,
-      FahhSecondaryTone.neutral => captain
-          ? FahhColors.stealthTextSecondary
-          : FahhColors.mutedSlate,
+      FahhSecondaryTone.danger =>
+        captain ? FahhColors.dangerDark : FahhColors.dangerLight,
+      FahhSecondaryTone.neutral =>
+        captain ? FahhColors.stealthTextSecondary : FahhColors.mutedSlate,
     };
     return SizedBox(
       height: height,
@@ -115,9 +111,8 @@ class FahhSecondaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(FahhRadii.md),
           ),
-          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          textStyle: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -210,9 +205,7 @@ class FahhBottomBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(
-          top: BorderSide(color: Theme.of(context).dividerColor),
-        ),
+        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
       ),
       padding:
           padding ??

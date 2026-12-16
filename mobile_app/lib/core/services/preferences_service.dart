@@ -14,6 +14,7 @@ class PreferencesService {
   static const _locationRadarKey = 'fahh.pref.location_radar';
   static const _savePaymentKey = 'fahh.pref.save_payment';
   static const _cityKey = 'fahh.pref.city';
+  static const _dayNightKey = 'fahh.pref.day_night';
   static const _emergencyContactsKey = 'fahh.safety.emergency_contacts';
   static const _payoutRequestsKey = 'fahh.wallet.payout_requests';
   static const _localRatingsKey = 'fahh.ratings.local';
@@ -46,6 +47,16 @@ class PreferencesService {
   Future<void> setCity(String city) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_cityKey, city);
+  }
+
+  Future<String?> dayNightOverride() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_dayNightKey);
+  }
+
+  Future<void> setDayNightOverride(String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_dayNightKey, value);
   }
 
   Future<List<EmergencyContact>> emergencyContacts() async {
@@ -81,9 +92,7 @@ class PreferencesService {
     final current = await payoutRequests();
     await prefs.setStringList(
       _payoutRequestsKey,
-      [...current, request]
-          .map((item) => jsonEncode(item.toJson()))
-          .toList(),
+      [...current, request].map((item) => jsonEncode(item.toJson())).toList(),
     );
   }
 

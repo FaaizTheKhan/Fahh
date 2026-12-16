@@ -22,9 +22,7 @@ class PhotonService {
     final trimmed = query.trim();
     if (trimmed.length < 3) return const [];
     final sequence = ++_requestSequence;
-    final uri = Uri.parse(
-      '${AppConfig.photonBaseUrlOverride}/api/',
-    ).replace(
+    final uri = Uri.parse('${AppConfig.photonBaseUrlOverride}/api/').replace(
       queryParameters: {
         'q': trimmed,
         'limit': '$limit',
@@ -62,9 +60,7 @@ class PhotonService {
   }
 
   Future<PlaceResult?> reverse(LatLng point) async {
-    final uri = Uri.parse(
-      '${AppConfig.photonBaseUrlOverride}/reverse',
-    ).replace(
+    final uri = Uri.parse('${AppConfig.photonBaseUrlOverride}/reverse').replace(
       queryParameters: {
         'lat': point.latitude.toStringAsFixed(6),
         'lon': point.longitude.toStringAsFixed(6),

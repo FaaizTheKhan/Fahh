@@ -110,8 +110,7 @@ class _DeliveryConfirmationScreenState
       body: _success != null
           ? _SuccessView(payload: _success!)
           : tripAsync.when(
-              loading: () =>
-                  const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stack) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -268,7 +267,8 @@ class _DeliveryConfirmationScreenState
                                       Text(
                                         'Proof of delivery photo',
                                         style: TextStyle(
-                                          color: FahhColors.stealthTextSecondary,
+                                          color:
+                                              FahhColors.stealthTextSecondary,
                                           fontSize: 12,
                                         ),
                                       ),

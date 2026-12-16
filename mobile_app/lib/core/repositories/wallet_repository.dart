@@ -107,7 +107,10 @@ class WalletRepository {
     );
   }
 
-  Future<List<Parcel>> senderSpendParcels(String senderId, {int limit = 50}) async {
+  Future<List<Parcel>> senderSpendParcels(
+    String senderId, {
+    int limit = 50,
+  }) async {
     final rows = await _client
         .from('parcels_safe')
         .select()

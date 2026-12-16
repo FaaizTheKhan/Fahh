@@ -60,7 +60,10 @@ class ProfileRepository {
     await _client.from('users').update(patch).eq('id', userId);
   }
 
-  Future<void> setActiveMode({required String userId, required AppMode mode}) async {
+  Future<void> setActiveMode({
+    required String userId,
+    required AppMode mode,
+  }) async {
     await _client
         .from('users')
         .update({'active_mode': mode.dbValue})
@@ -87,7 +90,9 @@ class ProfileRepository {
     return row == null ? null : UserProfile.fromPublicMap(row);
   }
 
-  Future<Map<String, UserProfile>> fetchPublicProfiles(List<String> userIds) async {
+  Future<Map<String, UserProfile>> fetchPublicProfiles(
+    List<String> userIds,
+  ) async {
     if (userIds.isEmpty) return const {};
     final rows = await _client
         .from('user_public_profiles')

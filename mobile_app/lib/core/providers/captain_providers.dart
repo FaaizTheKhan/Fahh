@@ -116,9 +116,10 @@ class CaptainRouteDraftController extends Notifier<CaptainRouteDraft> {
     }
     state = state.copyWith(preparing: true);
     try {
-      final route = await ref
-          .read(osrmServiceProvider)
-          .route([origin.point, destination.point]);
+      final route = await ref.read(osrmServiceProvider).route([
+        origin.point,
+        destination.point,
+      ]);
       state = state.copyWith(
         polyline: route.points,
         distanceMeters: route.distanceMeters,
@@ -195,20 +196,18 @@ class CaptainActiveRouteController extends AsyncNotifier<ActiveRoute?> {
 
 /// `match_parcels_on_route` feed with an 8-second poll; new SEARCHING parcels
 /// can appear at any moment and Realtime is unnecessary for this list.
-final routeMatchesProvider =
-    StreamProvider.autoDispose.family<List<RouteMatch>, String>(
-      (ref, routeId) async* {
-        final repository = ref.watch(routeRepositoryProvider);
-        while (true) {
-          try {
-            yield await repository.matchesForRoute(routeId);
-          } on Object {
-            yield const <RouteMatch>[];
-          }
-          await Future<void>.delayed(const Duration(seconds: 8));
+final routeMatchesProvider = StreamProvider.autoDispose
+    .family<List<RouteMatch>, String>((ref, routeId) async* {
+      final repository = ref.watch(routeRepositoryProvider);
+      while (true) {
+        try {
+          yield await repository.matchesForRoute(routeId);
+        } on Object {
+          yield const <RouteMatch>[];
         }
-      },
-    );
+        await Future<void>.delayed(const Duration(seconds: 8));
+      }
+    });
 
 /// Active Captain trip (at most one per the assignment flow).
 final activeCaptainTripProvider =
@@ -251,29 +250,31 @@ class ActiveCaptainTripController extends AsyncNotifier<TripAssignment?> {
 }
 
 /// Captain trip history with attached parcel rows.
-final captainHistoryProvider =
-    FutureProvider.autoDispose<List<TripAssignment>>((ref) async {
-      final userId = ref.watch(currentUserIdProvider);
-      if (userId == null) return const [];
-      return ref.watch(tripRepositoryProvider).fetchCaptainHistory(userId);
-    });
+final captainHistoryProvider = FutureProvider.autoDispose<List<TripAssignment>>(
+  (ref) async {
+    final userId = ref.watch(currentUserIdProvider);
+    if (userId == null) return const [];
+    return ref.watch(tripRepositoryProvider).fetchCaptainHistory(userId);
+  },
+);
 
-final captainTripsTodayProvider =
-    Provider.autoDispose<AsyncValue<double>>((ref) {
-      final history = ref.watch(captainHistoryProvider);
-      return history.whenData((trips) {
-        final today = DateTime.now();
-        var total = 0.0;
-        for (final trip in trips) {
-          final date = trip.deliveredAt ?? trip.assignedAt;
-          if (date == null) continue;
-          if (date.toLocal().year != today.year ||
-              date.toLocal().month != today.month ||
-              date.toLocal().day != today.day) {
-            continue;
-          }
-          total += trip.parcel?.netRate ?? 0;
-        }
-        return total;
-      });
-    });
+final captainTripsTodayProvider = Provider.autoDispose<AsyncValue<double>>((
+  ref,
+) {
+  final history = ref.watch(captainHistoryProvider);
+  return history.whenData((trips) {
+    final today = DateTime.now();
+    var total = 0.0;
+    for (final trip in trips) {
+      final date = trip.deliveredAt ?? trip.assignedAt;
+      if (date == null) continue;
+      if (date.toLocal().year != today.year ||
+          date.toLocal().month != today.month ||
+          date.toLocal().day != today.day) {
+        continue;
+      }
+      total += trip.parcel?.netRate ?? 0;
+    }
+    return total;
+  });
+});

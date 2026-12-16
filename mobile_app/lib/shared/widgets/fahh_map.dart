@@ -8,8 +8,8 @@ import 'package:latlong2/latlong.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/fahh_theme.dart';
 
-/// Free OpenStreetMap map: daylight street tiles for Sender, a locally filtered
-/// dark tile style for Captain. No API keys and no watermark tiles.
+/// Keyless street map: OpenStreetMap daylight tiles by day, and Esri World
+/// Dark Gray (base + street labels) at night or in Captain mode. No watermarks.
 class FahhMapView extends StatefulWidget {
   const FahhMapView({
     super.key,
@@ -18,6 +18,7 @@ class FahhMapView extends StatefulWidget {
     this.markers = const [],
     this.polylines = const [],
     this.onTap,
+    this.onCenterChanged,
     this.interactive = true,
     this.fitPoints = const [],
     this.padding = 0,
@@ -28,6 +29,10 @@ class FahhMapView extends StatefulWidget {
   final List<Marker> markers;
   final List<Polyline> polylines;
   final ValueChanged<LatLng>? onTap;
+
+  /// Fired after a gesture pan/fling settles with the new map centre; used for
+  /// crosshair-style pickup selection on the home map.
+  final ValueChanged<LatLng>? onCenterChanged;
   final bool interactive;
   final List<LatLng> fitPoints;
   final double padding;
@@ -92,7 +97,7 @@ class _FahhMapViewState extends State<FahhMapView> {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final dark = context.isFahhDarkUi;
     return FlutterMap(
       mapController: _controller,
       options: MapOptions(
@@ -100,12 +105,20 @@ class _FahhMapViewState extends State<FahhMapView> {
         initialZoom: widget.zoom,
         minZoom: 3,
         maxZoom: 19,
-        backgroundColor: captain
+        backgroundColor: dark
             ? FahhColors.stealthCanvas
             : FahhColors.daylightSurfaceSubtle,
         onTap: widget.onTap == null
             ? null
             : (tapPosition, point) => widget.onTap!(point),
+        onMapEvent: widget.onCenterChanged == null
+            ? null
+            : (event) {
+                if (event is MapEventMoveEnd ||
+                    event is MapEventFlingAnimationEnd) {
+                  widget.onCenterChanged!(event.camera.center);
+                }
+              },
         interactionOptions: InteractionOptions(
           flags: widget.interactive
               ? InteractiveFlag.all & ~InteractiveFlag.rotate
@@ -113,14 +126,26 @@ class _FahhMapViewState extends State<FahhMapView> {
         ),
       ),
       children: [
-        TileLayer(
-          urlTemplate: captain ? AppConfig.darkTileUrl : AppConfig.lightTileUrl,
-          fallbackUrl: AppConfig.tileFallbackUrl,
-          userAgentPackageName: 'com.fahh.app',
-          subdomains: AppConfig.tileSubdomains,
-          maxNativeZoom: 19,
-          tileBuilder: captain ? darkModeTileBuilder : null,
-        ),
+        if (!dark)
+          TileLayer(
+            urlTemplate: AppConfig.lightTileUrl,
+            fallbackUrl: AppConfig.tileFallbackUrl,
+            userAgentPackageName: 'com.fahh.app',
+            subdomains: AppConfig.tileSubdomains,
+            maxNativeZoom: 19,
+          )
+        else ...[
+          TileLayer(
+            urlTemplate: AppConfig.nightTileUrl,
+            userAgentPackageName: 'com.fahh.app',
+            maxNativeZoom: 19,
+          ),
+          TileLayer(
+            urlTemplate: AppConfig.nightLabelTileUrl,
+            userAgentPackageName: 'com.fahh.app',
+            maxNativeZoom: 19,
+          ),
+        ],
         if (widget.polylines.isNotEmpty)
           PolylineLayer(polylines: widget.polylines),
         if (widget.markers.isNotEmpty) MarkerLayer(markers: widget.markers),
@@ -129,16 +154,21 @@ class _FahhMapViewState extends State<FahhMapView> {
           bottom: 6,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: (captain ? Colors.black : Colors.white).withValues(
+              color: (dark ? Colors.black : Colors.white).withValues(
                 alpha: 0.72,
               ),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               child: Text(
-                '© OpenStreetMap contributors',
-                style: TextStyle(fontSize: 9, color: FahhColors.subtleGrey),
+                dark
+                    ? '© ${AppConfig.nightAttribution}'
+                    : '© ${AppConfig.osmAttribution}',
+                style: const TextStyle(
+                  fontSize: 9,
+                  color: FahhColors.subtleGrey,
+                ),
               ),
             ),
           ),
@@ -220,7 +250,9 @@ class FahhMapPin extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
-                color: FahhColors.daylightSurface,
+                color: context.isFahhDarkUi
+                    ? FahhColors.stealthSurface
+                    : FahhColors.daylightSurface,
                 borderRadius: BorderRadius.circular(FahhRadii.pill),
                 border: Border.all(color: FahhColors.goldenYellowExact),
               ),
@@ -260,7 +292,10 @@ class FahhRiderPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ring = dark ? FahhColors.stealthSurface : FahhColors.daylightSurface;
+    final isDark = dark || context.isFahhDarkUi;
+    final ring = isDark
+        ? FahhColors.stealthSurface
+        : FahhColors.daylightSurface;
     final pin = Container(
       width: size,
       height: size,
@@ -330,7 +365,7 @@ class FahhRiderPin extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
-                color: dark
+                color: isDark
                     ? FahhColors.stealthSurface
                     : FahhColors.daylightSurface,
                 borderRadius: BorderRadius.circular(FahhRadii.pill),

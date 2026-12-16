@@ -73,19 +73,22 @@ abstract final class AppConfig {
   // ---------------------------------------------------------------------------
 
   /// OpenStreetMap standard street tiles — free, no API key, no watermark.
-  ///
-  /// The Captain dark theme is produced locally by filtering these tiles in
-  /// [FahhMapView], so both modes always render real street data from the same
-  /// reliable source.
   static const String lightTileUrl =
       'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-  static const String darkTileUrl = lightTileUrl;
   static const String tileFallbackUrl =
       'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+  /// Esri World Dark Gray Canvas — keyless dark slate/charcoal night basemap
+  /// with a separate crisp street/label reference layer.
+  static const String nightTileUrl =
+      'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+  static const String nightLabelTileUrl =
+      'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
 
   static const List<String> tileSubdomains = ['a', 'b', 'c'];
 
   static const String osmAttribution = 'OpenStreetMap contributors';
+  static const String nightAttribution = 'Esri, HERE, Garmin, © OpenStreetMap';
   static const String osmCopyrightUrl =
       'https://www.openstreetmap.org/copyright';
 

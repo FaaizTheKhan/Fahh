@@ -56,7 +56,10 @@ void main() {
       expect(decoded, hasLength(points.length));
       for (var index = 0; index < points.length; index++) {
         expect(decoded[index].latitude, closeTo(points[index].latitude, 1e-9));
-        expect(decoded[index].longitude, closeTo(points[index].longitude, 1e-9));
+        expect(
+          decoded[index].longitude,
+          closeTo(points[index].longitude, 1e-9),
+        );
       }
     });
 

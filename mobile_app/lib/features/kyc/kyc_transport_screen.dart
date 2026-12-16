@@ -58,7 +58,8 @@ class _KycTransportScreenState extends ConsumerState<KycTransportScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
-          onPressed: () => context.canPop() ? context.pop() : context.go('/captain/kyc'),
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/captain/kyc'),
         ),
         title: const Text('Your Transport'),
       ),

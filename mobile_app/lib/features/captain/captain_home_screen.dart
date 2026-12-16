@@ -292,7 +292,8 @@ class CaptainHomeScreen extends ConsumerWidget {
                 children: [
                   FahhDetailRow(
                     label: 'Deliveries completed',
-                    value: '${ref.watch(captainHistoryProvider).value?.where((trip) => trip.isDelivered).length ?? 0}',
+                    value:
+                        '${ref.watch(captainHistoryProvider).value?.where((trip) => trip.isDelivered).length ?? 0}',
                     icon: Icons.check_circle_outline,
                   ),
                   FahhDetailRow(
@@ -369,9 +370,7 @@ class _KycGateCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  pending
-                      ? 'Verification under review'
-                      : 'Unlock Captain mode',
+                  pending ? 'Verification under review' : 'Unlock Captain mode',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: FahhColors.goldenYellowElectric,
@@ -397,9 +396,8 @@ class _KycGateCard extends StatelessWidget {
             label: pending ? 'View verification' : 'Become a Captain',
             icon: Icons.arrow_forward_rounded,
             height: 48,
-            onPressed: () => context.push(
-              pending ? '/captain/kyc/pending' : '/captain/kyc',
-            ),
+            onPressed: () =>
+                context.push(pending ? '/captain/kyc/pending' : '/captain/kyc'),
           ),
         ],
       ),
@@ -479,11 +477,7 @@ class _RouteLine extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-            Container(
-              width: 1.5,
-              height: 26,
-              color: FahhColors.stealthBorder,
-            ),
+            Container(width: 1.5, height: 26, color: FahhColors.stealthBorder),
             Container(
               width: 10,
               height: 10,
@@ -507,18 +501,16 @@ class _RouteLine extends StatelessWidget {
                 origin,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
               Text(
                 destination,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: FahhColors.stealthTextSecondary,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: FahhColors.stealthTextSecondary),
               ),
             ],
           ),

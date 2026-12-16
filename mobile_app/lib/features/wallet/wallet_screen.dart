@@ -294,16 +294,14 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             children: [
               Text(
                 'Withdraw earnings',
-                style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(sheetContext).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
               Text(
                 'Available ${FahhFormat.pkr(wallet.balance, decimals: true)}',
-                style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
-                  color: FahhColors.mutedSlate,
-                ),
+                style: Theme.of(sheetContext).textTheme.bodySmall
+                    ?.copyWith(color: FahhColors.mutedSlate),
               ),
               const SizedBox(height: 14),
               Wrap(
@@ -402,10 +400,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 'client withdrawal RPC exists yet. Your balance is unchanged '
                 'until the desk confirms.',
                 textAlign: TextAlign.center,
-                style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
-                  color: FahhColors.textMuted,
-                  height: 1.4,
-                ),
+                style: Theme.of(sheetContext).textTheme.bodySmall
+                    ?.copyWith(color: FahhColors.textMuted, height: 1.4),
               ),
             ],
           ),
@@ -429,19 +425,16 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             children: [
               Text(
                 'Add money',
-                style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(sheetContext).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
               Text(
                 'FAHH top-ups are confirmed by the payments desk so the wallet '
                 'ledger stays server-authoritative. The client never mints '
                 'balance.',
-                style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(
-                  color: FahhColors.mutedSlate,
-                  height: 1.45,
-                ),
+                style: Theme.of(sheetContext).textTheme.bodyMedium
+                    ?.copyWith(color: FahhColors.mutedSlate, height: 1.45),
               ),
               const SizedBox(height: 14),
               FahhHighlightCard(
@@ -495,7 +488,7 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     final theme = Theme.of(context);
     return GestureDetector(
       onTap: onToggle,
@@ -506,8 +499,14 @@ class _BalanceCard extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: captain
-                ? const [FahhColors.stealthSurfaceElevated, FahhColors.stealthSurface]
-                : const [FahhColors.goldenYellowTintLight, FahhColors.daylightSurface],
+                ? const [
+                    FahhColors.stealthSurfaceElevated,
+                    FahhColors.stealthSurface,
+                  ]
+                : const [
+                    FahhColors.goldenYellowTintLight,
+                    FahhColors.daylightSurface,
+                  ],
           ),
           borderRadius: BorderRadius.circular(FahhRadii.xl),
           border: Border.all(
@@ -544,7 +543,9 @@ class _BalanceCard extends StatelessWidget {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text(
-                  masked ? 'PKR ••••••' : FahhFormat.pkr(balance, decimals: true),
+                  masked
+                      ? 'PKR ••••••'
+                      : FahhFormat.pkr(balance, decimals: true),
                   style: const TextStyle(
                     fontFamily: FahhTypography.monoFontFamily,
                     fontSize: 30,

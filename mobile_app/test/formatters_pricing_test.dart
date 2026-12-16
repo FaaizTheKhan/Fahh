@@ -31,10 +31,7 @@ void main() {
 
   group('FahhFormat.normalisePhone', () {
     test('converts a local 03xx number to E.164', () {
-      expect(
-        FahhFormat.normalisePhone('+92', '0300 1234567'),
-        '+923001234567',
-      );
+      expect(FahhFormat.normalisePhone('+92', '0300 1234567'), '+923001234567');
     });
 
     test('keeps an already-international number intact', () {

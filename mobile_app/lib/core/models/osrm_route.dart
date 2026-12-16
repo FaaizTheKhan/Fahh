@@ -56,9 +56,7 @@ class OsrmRoute {
               .map((pair) {
                 final lng = _double(pair[0]);
                 final lat = _double(pair[1]);
-                return lat == null || lng == null
-                    ? null
-                    : LatLng(lat, lng);
+                return lat == null || lng == null ? null : LatLng(lat, lng);
               })
               .whereType<LatLng>()
               .toList(growable: false)
@@ -76,7 +74,10 @@ class OsrmRoute {
   static double _fallbackDistance(List<LatLng> waypoints) {
     var total = 0.0;
     for (var index = 1; index < waypoints.length; index++) {
-      total += GeoMath.fallbackRoadMeters(waypoints[index - 1], waypoints[index]);
+      total += GeoMath.fallbackRoadMeters(
+        waypoints[index - 1],
+        waypoints[index],
+      );
     }
     return total;
   }

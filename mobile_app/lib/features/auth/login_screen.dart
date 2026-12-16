@@ -86,7 +86,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   String get _normalisedPhone =>
       Validators.normalisePhoneNational(_phoneController.text);
 
-  String get _normalisedEmail => Validators.normaliseEmail(_emailController.text);
+  String get _normalisedEmail =>
+      Validators.normaliseEmail(_emailController.text);
 
   Future<void> _sendCode() async {
     final isPhone = _codeSent ? _channel == 'phone' : _tabs.index == 0;
@@ -258,8 +259,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final reduceMotion =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Scaffold(
       backgroundColor: FahhColors.goldenYellowExact,
       body: SafeArea(
@@ -436,7 +436,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               hintText: 'Enter password',
               prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
             ),
-            onSubmitted: (_) => _signingInPassword ? null : _signInWithPassword(),
+            onSubmitted: (_) =>
+                _signingInPassword ? null : _signInWithPassword(),
           ),
           const SizedBox(height: 10),
           SizedBox(
@@ -579,7 +580,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           'Codes are single-use. If nothing arrives, check your spam folder '
           'or try the other sign-in method.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: FahhColors.textMuted),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: FahhColors.textMuted,
+          ),
         ),
       ],
     );
@@ -594,7 +597,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 }
 
 class FahhStatusChipMini extends StatelessWidget {
-  const FahhStatusChipMini({super.key, required this.label, required this.icon});
+  const FahhStatusChipMini({
+    super.key,
+    required this.label,
+    required this.icon,
+  });
 
   final String label;
   final IconData icon;

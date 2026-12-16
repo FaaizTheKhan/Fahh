@@ -40,12 +40,7 @@ enum DeliveryType {
     'Food Drop',
     'FOOD_EXPRESS',
   ),
-  localParcel(
-    'LOCAL_PARCEL',
-    'Local Express',
-    'Local Parcel',
-    'INTRA_CITY',
-  ),
+  localParcel('LOCAL_PARCEL', 'Local Express', 'Local Parcel', 'INTRA_CITY'),
   intercityEnroute(
     'INTERCITY_ENROUTE',
     'Inter-City En-Route Saver',
@@ -88,11 +83,10 @@ enum PaymentMethod {
   final String dbValue;
   final String label;
 
-  static PaymentMethod fromDb(Object? value) =>
-      PaymentMethod.values.firstWhere(
-        (method) => method.dbValue == value,
-        orElse: () => PaymentMethod.escrow,
-      );
+  static PaymentMethod fromDb(Object? value) => PaymentMethod.values.firstWhere(
+    (method) => method.dbValue == value,
+    orElse: () => PaymentMethod.escrow,
+  );
 }
 
 enum ParcelStatus {

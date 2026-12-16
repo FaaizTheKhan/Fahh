@@ -111,7 +111,8 @@ class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen>
       });
     } on CameraException catch (exception) {
       final code = exception.code.toLowerCase();
-      final denied = code.contains('accessdenied') ||
+      final denied =
+          code.contains('accessdenied') ||
           code.contains('denied') ||
           code.contains('restricted') ||
           code.contains('permission');
@@ -301,10 +302,7 @@ class _PreSealCameraScreenState extends ConsumerState<PreSealCameraScreen>
                           ? FahhColors.goldenYellowExact
                           : FahhColors.subtleGrey,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: FahhColors.jetBlack,
-                        width: 3,
-                      ),
+                      border: Border.all(color: FahhColors.jetBlack, width: 3),
                       boxShadow: FahhShadows.consumerCard,
                     ),
                     child: _busy
@@ -398,7 +396,9 @@ class _CameraStatus extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: Text(permissionDenied ? 'Retry permission' : 'Retry camera'),
+              label: Text(
+                permissionDenied ? 'Retry permission' : 'Retry camera',
+              ),
             ),
           ],
         ),
@@ -427,16 +427,8 @@ class _CornerBracketsPainter extends CustomPainter {
       (Offset(size.width - inset, size.height - inset), const Offset(-1, -1)),
     ];
     for (final (origin, direction) in corners) {
-      canvas.drawLine(
-        origin,
-        origin + Offset(direction.dx * length, 0),
-        paint,
-      );
-      canvas.drawLine(
-        origin,
-        origin + Offset(0, direction.dy * length),
-        paint,
-      );
+      canvas.drawLine(origin, origin + Offset(direction.dx * length, 0), paint);
+      canvas.drawLine(origin, origin + Offset(0, direction.dy * length), paint);
     }
   }
 

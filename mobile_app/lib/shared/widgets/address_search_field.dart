@@ -100,12 +100,17 @@ class _AddressSearchFieldState extends ConsumerState<AddressSearchField> {
       final permission = await location.ensurePermission();
       if (!permission.granted) {
         if (mounted) {
-          showFahhSnack(context, permission.message ?? 'Location unavailable', error: true);
+          showFahhSnack(
+            context,
+            permission.message ?? 'Location unavailable',
+            error: true,
+          );
         }
         return;
       }
       final point = await location.currentPoint();
-      final place = await ref.read(photonServiceProvider).reverse(point) ??
+      final place =
+          await ref.read(photonServiceProvider).reverse(point) ??
           PlaceResult(
             label: 'Current location (${GeoMath.distanceLabel(0)})',
             lat: point.latitude,
@@ -114,7 +119,11 @@ class _AddressSearchFieldState extends ConsumerState<AddressSearchField> {
       if (mounted) _select(place);
     } on Object catch (error) {
       if (mounted) {
-        showFahhSnack(context, 'Could not read your location. $error', error: true);
+        showFahhSnack(
+          context,
+          'Could not read your location. $error',
+          error: true,
+        );
       }
     } finally {
       if (mounted) setState(() => _locating = false);
@@ -123,7 +132,7 @@ class _AddressSearchFieldState extends ConsumerState<AddressSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

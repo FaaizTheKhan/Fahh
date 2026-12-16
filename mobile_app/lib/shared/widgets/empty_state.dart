@@ -22,7 +22,7 @@ class FahhEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(FahhSpacing.xl),
@@ -106,7 +106,7 @@ class FahhErrorState extends StatelessWidget {
             Icon(
               icon,
               size: 42,
-              color: context.isFahhCaptainMode
+              color: context.isFahhDarkUi
                   ? FahhColors.stealthTextSecondary
                   : FahhColors.mutedSlate,
             ),

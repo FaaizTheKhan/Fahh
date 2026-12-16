@@ -11,7 +11,10 @@ class AuthRepository {
 
   Stream<AuthState> get onAuthStateChange => _client.auth.onAuthStateChange;
 
-  Future<void> sendEmailOtp(String email, {bool shouldCreateUser = true}) async {
+  Future<void> sendEmailOtp(
+    String email, {
+    bool shouldCreateUser = true,
+  }) async {
     await _client.auth.signInWithOtp(
       email: email.trim().toLowerCase(),
       shouldCreateUser: shouldCreateUser,
@@ -69,11 +72,7 @@ class AuthRepository {
   ///
   /// The database trigger creates the row on signup; retry briefly for the
   /// trigger to land, then fall back to an upsert.
-  Future<void> syncProfile({
-    String? email,
-    String? phone,
-    String? role,
-  }) async {
+  Future<void> syncProfile({String? email, String? phone, String? role}) async {
     final user = _client.auth.currentUser;
     if (user == null) return;
     final resolvedEmail = (email ?? user.email)?.trim().toLowerCase();
@@ -102,9 +101,10 @@ class AuthRepository {
       await Future<void>.delayed(Duration(milliseconds: 250 * (attempt + 1)));
     }
     try {
-      await _client
-          .from('users')
-          .upsert({'id': user.id, ...payload}, onConflict: 'id');
+      await _client.from('users').upsert({
+        'id': user.id,
+        ...payload,
+      }, onConflict: 'id');
     } on Object {
       if (lastError != null) throw lastError;
     }

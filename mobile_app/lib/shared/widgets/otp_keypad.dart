@@ -56,7 +56,9 @@ class OtpBoxes extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  masked ? '•' : (digits[index].trim().isEmpty ? '–' : digits[index]),
+                  masked
+                      ? '•'
+                      : (digits[index].trim().isEmpty ? '–' : digits[index]),
                   style: TextStyle(
                     fontFamily: FahhTypography.monoFontFamily,
                     fontSize: digitSize,
@@ -114,7 +116,7 @@ class _OtpKeypadState extends State<OtpKeypad> {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     return Column(
       children: [
         OtpBoxes(value: _value, isDark: captain),
@@ -137,11 +139,7 @@ class _OtpKeypadState extends State<OtpKeypad> {
           ),
         ],
         const SizedBox(height: 14),
-        _Keypad(
-          onDigit: _append,
-          onBackspace: _backspace,
-          captain: captain,
-        ),
+        _Keypad(onDigit: _append, onBackspace: _backspace, captain: captain),
         const SizedBox(height: 14),
         SizedBox(
           width: double.infinity,
@@ -195,12 +193,7 @@ class _Keypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keys = [
-      '1', '2', '3',
-      '4', '5', '6',
-      '7', '8', '9',
-      '', '0', '⌫',
-    ];
+    final keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
     return Column(
       children: [
         for (var row = 0; row < 4; row++)

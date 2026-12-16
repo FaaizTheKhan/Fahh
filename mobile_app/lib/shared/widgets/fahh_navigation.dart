@@ -25,7 +25,7 @@ class FahhRouteNavigator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     final surface = captain
         ? FahhColors.stealthSurface
         : FahhColors.daylightSurface;

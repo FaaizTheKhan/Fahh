@@ -415,6 +415,12 @@ class FahhAdaptiveTokens extends ThemeExtension<FahhAdaptiveTokens> {
     codFloatCritical: FahhColors.dangerDark,
   );
 
+  /// Night Sender surfaces use the same dark slate palette as Captain mode but
+  /// keep Sender mode semantics so navigation/labels never flip at night.
+  static final FahhAdaptiveTokens senderNight = captain.copyWith(
+    mode: FahhAppMode.consumerSender,
+  );
+
   @override
   FahhAdaptiveTokens copyWith({
     FahhAppMode? mode,
@@ -1120,6 +1126,18 @@ abstract final class FahhTheme {
   }
 
   /// FAHH Captain Mode — High-Contrast Stealth Dark Theme.
+  /// FAHH Sender Mode at Night — dark slate/charcoal surfaces for the automatic
+  /// time-of-day switch (18:00–06:00), without changing the active app mode.
+  static ThemeData get senderNight {
+    final base = captainDark;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: FahhColors.goldenYellowExact,
+      ),
+      extensions: [FahhAdaptiveTokens.senderNight],
+    );
+  }
+
   static ThemeData get captainDark {
     const colorScheme = ColorScheme(
       brightness: Brightness.dark,
@@ -1421,4 +1439,26 @@ extension FahhThemeContextX on BuildContext {
   FahhAppMode get fahhMode => fahhTokens.mode;
 
   bool get isFahhCaptainMode => fahhTokens.isCaptainMode;
+
+  /// True whenever the active theme uses dark surfaces — Captain mode or the
+  /// automatic Night appearance for Senders.
+  bool get isFahhDarkUi => Theme.of(this).brightness == Brightness.dark;
+
+  /// Sender surface that switched to dark because of the time-of-day setting.
+  bool get isFahhNightMode => isFahhDarkUi && !isFahhCaptainMode;
+
+  /// Adaptive surface palette so shared widgets stay readable day and night.
+  Color get fahhCanvas =>
+      isFahhDarkUi ? FahhColors.stealthCanvas : FahhColors.daylightCanvas;
+  Color get fahhSurface =>
+      isFahhDarkUi ? FahhColors.stealthSurface : FahhColors.daylightSurface;
+  Color get fahhSurfaceSubtle => isFahhDarkUi
+      ? FahhColors.stealthSurfaceElevated
+      : FahhColors.daylightSurfaceSubtle;
+  Color get fahhBorder =>
+      isFahhDarkUi ? FahhColors.stealthBorder : FahhColors.daylightBorder;
+  Color get fahhTextPrimary =>
+      isFahhDarkUi ? FahhColors.stealthTextPrimary : FahhColors.jetBlack;
+  Color get fahhTextSecondary =>
+      isFahhDarkUi ? FahhColors.stealthTextSecondary : FahhColors.mutedSlate;
 }

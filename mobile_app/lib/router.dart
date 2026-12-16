@@ -89,19 +89,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/profile-setup',
         builder: (context, state) => const ProfileSetupScreen(),
       ),
       ShellRoute(
-        builder: (context, state, child) => AppShell(
-          location: state.matchedLocation,
-          child: child,
-        ),
+        builder: (context, state, child) =>
+            AppShell(location: state.matchedLocation, child: child),
         routes: [
           GoRoute(
             path: '/app/home',
@@ -125,9 +120,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/create',
         builder: (context, state) {
           final type = state.uri.queryParameters['type'];
-          return ParcelDetailsScreen(
-            initialType: DeliveryType.fromDb(type),
-          );
+          return ParcelDetailsScreen(initialType: DeliveryType.fromDb(type));
         },
       ),
       GoRoute(
@@ -144,15 +137,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/parcel/:id/searching',
-        builder: (context, state) => LiveSearchingScreen(
-          parcelId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            LiveSearchingScreen(parcelId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/parcel/:id/tracking',
-        builder: (context, state) => ActiveTrackingScreen(
-          parcelId: state.pathParameters['id']!,
-        ),
+        builder: (context, state) =>
+            ActiveTrackingScreen(parcelId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/captain/kyc',
@@ -180,9 +171,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/captain/radar/:routeId',
-        builder: (context, state) => EnRouteRadarScreen(
-          routeId: state.pathParameters['routeId']!,
-        ),
+        builder: (context, state) =>
+            EnRouteRadarScreen(routeId: state.pathParameters['routeId']!),
       ),
       GoRoute(
         path: '/captain/trip',
@@ -190,9 +180,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/captain/trip/:parcelId/pickup',
-        builder: (context, state) => PickupInspectionScreen(
-          parcelId: state.pathParameters['parcelId']!,
-        ),
+        builder: (context, state) =>
+            PickupInspectionScreen(parcelId: state.pathParameters['parcelId']!),
       ),
       GoRoute(
         path: '/captain/trip/:parcelId/delivery',

@@ -102,7 +102,7 @@ class FahhBrandAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     final wallet = ref.watch(walletProvider).value;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final dense = screenWidth < 430;
@@ -319,7 +319,7 @@ class FahhStepScaffold extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: context.isFahhCaptainMode
+                        color: context.isFahhDarkUi
                             ? FahhColors.stealthTextSecondary
                             : FahhColors.mutedSlate,
                       ),
@@ -360,7 +360,7 @@ class FahhStepIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     final inactive = captain
         ? FahhColors.stealthBorder
         : FahhColors.daylightBorder;

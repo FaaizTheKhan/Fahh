@@ -113,7 +113,8 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen>
       });
     } on CameraException catch (exception) {
       final code = exception.code.toLowerCase();
-      final denied = code.contains('accessdenied') ||
+      final denied =
+          code.contains('accessdenied') ||
           code.contains('denied') ||
           code.contains('restricted') ||
           code.contains('permission');
@@ -170,7 +171,8 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen>
     final draft = ref.read(kycDraftProvider);
     if (!draft.isReady) {
       setState(
-        () => _error = 'Upload your CNIC, licence and selfie before submitting.',
+        () =>
+            _error = 'Upload your CNIC, licence and selfie before submitting.',
       );
       return;
     }
@@ -227,10 +229,7 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen>
                   children: [
                     Container(color: FahhColors.jetBlack),
                     if (hasSelfie && !kIsWeb)
-                      Image.file(
-                        File(draft.selfie!.path),
-                        fit: BoxFit.cover,
-                      )
+                      Image.file(File(draft.selfie!.path), fit: BoxFit.cover)
                     else if (cameraReady)
                       ClipOval(
                         child: SizedBox.expand(
@@ -378,14 +377,8 @@ class _KycSelfieScreenState extends ConsumerState<KycSelfieScreen>
                     ),
                   ),
                   const SizedBox(height: 6),
-                  _CheckRow(
-                    label: 'CNIC front',
-                    done: draft.cnicFront != null,
-                  ),
-                  _CheckRow(
-                    label: 'CNIC back',
-                    done: draft.cnicBack != null,
-                  ),
+                  _CheckRow(label: 'CNIC front', done: draft.cnicFront != null),
+                  _CheckRow(label: 'CNIC back', done: draft.cnicBack != null),
                   _CheckRow(
                     label: 'Driving licence',
                     done: draft.license != null,
@@ -479,7 +472,9 @@ class _CameraStatus extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: Text(permissionDenied ? 'Retry permission' : 'Retry camera'),
+              label: Text(
+                permissionDenied ? 'Retry permission' : 'Retry camera',
+              ),
             ),
           ],
         ),

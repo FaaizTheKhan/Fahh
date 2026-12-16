@@ -36,10 +36,9 @@ class WalletSnapshot {
 }
 
 /// Unified balance, ledger and COD float for both modes.
-final walletProvider =
-    AsyncNotifierProvider<WalletController, WalletSnapshot>(
-      WalletController.new,
-    );
+final walletProvider = AsyncNotifierProvider<WalletController, WalletSnapshot>(
+  WalletController.new,
+);
 
 class WalletController extends AsyncNotifier<WalletSnapshot> {
   @override
@@ -117,18 +116,17 @@ class WalletController extends AsyncNotifier<WalletSnapshot> {
     );
     await ref.read(preferencesServiceProvider).addPayoutRequest(request);
     state = AsyncData(
-      snapshot.copyWith(
-        payoutRequests: [request, ...snapshot.payoutRequests],
-      ),
+      snapshot.copyWith(payoutRequests: [request, ...snapshot.payoutRequests]),
     );
     return request;
   }
 }
 
-final walletEntriesProvider =
-    StreamProvider.autoDispose<List<WalletEntry>>((ref) {
-      return ref.watch(walletRepositoryProvider).watchLedger();
-    });
+final walletEntriesProvider = StreamProvider.autoDispose<List<WalletEntry>>((
+  ref,
+) {
+  return ref.watch(walletRepositoryProvider).watchLedger();
+});
 
 final senderPricingRulesProvider =
     FutureProvider.autoDispose<List<PricingRule>>((ref) {

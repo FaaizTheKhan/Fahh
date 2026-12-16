@@ -16,8 +16,7 @@ final authStateProvider = StreamProvider<AuthState>((ref) {
 
 final sessionProvider = Provider<Session?>((ref) {
   final asyncState = ref.watch(authStateProvider);
-  return asyncState.value?.session ??
-      FahhSupabase.client.auth.currentSession;
+  return asyncState.value?.session ?? FahhSupabase.client.auth.currentSession;
 });
 
 final currentUserProvider = Provider<User?>((ref) {
@@ -30,10 +29,9 @@ final currentUserIdProvider = Provider<String?>(
 );
 
 /// Loads and mutates the signed-in user's `public.users` profile.
-final profileProvider =
-    AsyncNotifierProvider<ProfileController, UserProfile?>(
-      ProfileController.new,
-    );
+final profileProvider = AsyncNotifierProvider<ProfileController, UserProfile?>(
+  ProfileController.new,
+);
 
 class ProfileController extends AsyncNotifier<UserProfile?> {
   @override
@@ -125,7 +123,8 @@ class CaptainVerification {
   bool get isPending => stage == KycStage.pending;
   bool get isSuspended => stage == KycStage.suspended;
   bool get isUnverified => stage == KycStage.unverified;
-  bool get canStartKyc => stage == KycStage.unverified || stage == KycStage.suspended;
+  bool get canStartKyc =>
+      stage == KycStage.unverified || stage == KycStage.suspended;
 
   String get label => switch (stage) {
     KycStage.approved => 'Verified Captain',
@@ -148,9 +147,7 @@ final captainVerificationProvider = FutureProvider<CaptainVerification>((
 
   KycSubmission? submission;
   try {
-    submission = await ref
-        .read(kycRepositoryProvider)
-        .latest(profile.id);
+    submission = await ref.read(kycRepositoryProvider).latest(profile.id);
   } on Object {
     submission = null;
   }

@@ -10,11 +10,10 @@ import '../../core/theme/fahh_theme.dart';
 /// Both buckets are private, so DB columns store object paths and every display
 /// mints a signed URL. The result is cached for the widget's lifetime by
 /// Riverpod (auto-disposed when the image leaves the tree).
-final signedStorageUrlProvider =
-    FutureProvider.autoDispose.family<String?, ({String bucket, String path})>(
-      (ref, key) => ref
-          .watch(storageServiceProvider)
-          .signedUrl(key.bucket, key.path),
+final signedStorageUrlProvider = FutureProvider.autoDispose
+    .family<String?, ({String bucket, String path})>(
+      (ref, key) =>
+          ref.watch(storageServiceProvider).signedUrl(key.bucket, key.path),
     );
 
 class NetworkStorageImage extends ConsumerWidget {
@@ -52,10 +51,7 @@ class NetworkStorageImage extends ConsumerWidget {
     }
 
     final asyncUrl = ref.watch(
-      signedStorageUrlProvider((
-        bucket: bucket,
-        path: value,
-      )),
+      signedStorageUrlProvider((bucket: bucket, path: value)),
     );
 
     return ClipRRect(
@@ -173,7 +169,7 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       alignment: Alignment.center,
-      color: context.isFahhCaptainMode
+      color: context.isFahhDarkUi
           ? FahhColors.stealthSurfaceSubtle
           : FahhColors.daylightSurfaceSubtle,
       child: const SizedBox(
@@ -202,7 +198,7 @@ class _Placeholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     return Container(
       width: width,
       height: height,
@@ -226,7 +222,10 @@ class _Placeholder extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: FahhColors.subtleGrey),
+              style: const TextStyle(
+                fontSize: 10,
+                color: FahhColors.subtleGrey,
+              ),
             ),
           ],
         ],

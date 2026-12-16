@@ -18,8 +18,7 @@ abstract final class Validators {
     final trimmed = value!.trim();
     // Lowercase the address for consistent storage/comparison.
     final email = trimmed.toLowerCase();
-    final regex =
-        RegExp(r'^[\w\.\+\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
+    final regex = RegExp(r'^[\w\.\+\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
     if (!regex.hasMatch(email)) return 'Enter a valid email address';
     return null;
   }
@@ -78,7 +77,9 @@ abstract final class Validators {
     if (base != null) return base;
     final amount = double.tryParse(value!.replaceAll(',', '').trim());
     if (amount == null || amount <= 0) return 'Enter a valid amount';
-    if (amount > max) return 'You only have PKR ${max.toStringAsFixed(0)} available';
+    if (amount > max) {
+      return 'You only have PKR ${max.toStringAsFixed(0)} available';
+    }
     return null;
   }
 

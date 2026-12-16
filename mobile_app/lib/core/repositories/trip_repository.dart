@@ -93,9 +93,7 @@ class TripRepository {
     );
   }
 
-  Future<List<Parcel>> fetchAssignedParcels(
-    List<String> parcelIds,
-  ) async {
+  Future<List<Parcel>> fetchAssignedParcels(List<String> parcelIds) async {
     if (parcelIds.isEmpty) return const [];
     final rows = await _client
         .from('parcels_safe')

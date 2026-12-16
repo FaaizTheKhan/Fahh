@@ -18,8 +18,7 @@ class KycDocumentsScreen extends ConsumerStatefulWidget {
   const KycDocumentsScreen({super.key});
 
   @override
-  ConsumerState<KycDocumentsScreen> createState() =>
-      _KycDocumentsScreenState();
+  ConsumerState<KycDocumentsScreen> createState() => _KycDocumentsScreenState();
 }
 
 class _KycDocumentsScreenState extends ConsumerState<KycDocumentsScreen> {
@@ -39,7 +38,11 @@ class _KycDocumentsScreenState extends ConsumerState<KycDocumentsScreen> {
     super.dispose();
   }
 
-  Future<void> _pick({required bool front, required bool back, required bool license}) async {
+  Future<void> _pick({
+    required bool front,
+    required bool back,
+    required bool license,
+  }) async {
     setState(() => _busy = true);
     try {
       final file = await _picker.pickImage(
@@ -85,7 +88,9 @@ class _KycDocumentsScreenState extends ConsumerState<KycDocumentsScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 19),
-          onPressed: () => context.canPop() ? context.pop() : context.go('/captain/kyc/transport'),
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go('/captain/kyc/transport'),
         ),
         title: const Text('Documents'),
       ),
@@ -228,10 +233,7 @@ class _DocumentCard extends StatelessWidget {
               width: 74,
               height: 56,
               child: hasFile
-                  ? Image.file(
-                      File(file!.path),
-                      fit: BoxFit.cover,
-                    )
+                  ? Image.file(File(file!.path), fit: BoxFit.cover)
                   : Container(
                       color: FahhColors.goldenYellowTintLight,
                       child: Icon(icon, color: FahhColors.jetBlack),
@@ -269,7 +271,9 @@ class _DocumentCard extends StatelessWidget {
           else
             Icon(
               Icons.camera_alt_outlined,
-              color: busy ? FahhColors.daylightBorder : FahhColors.goldenYellowRich,
+              color: busy
+                  ? FahhColors.daylightBorder
+                  : FahhColors.goldenYellowRich,
             ),
         ],
       ),

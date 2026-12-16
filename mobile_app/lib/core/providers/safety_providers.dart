@@ -33,10 +33,7 @@ class EmergencyContactsController
     final current = state.value ?? const <EmergencyContact>[];
     var next = current.where((contact) => contact.id != id).toList();
     if (next.isNotEmpty && !next.any((contact) => contact.isPrimary)) {
-      next = [
-        next.first.copyWith(isPrimary: true),
-        ...next.skip(1),
-      ];
+      next = [next.first.copyWith(isPrimary: true), ...next.skip(1)];
     }
     await ref.read(preferencesServiceProvider).saveEmergencyContacts(next);
     state = AsyncData(next);
@@ -66,9 +63,7 @@ class LiveTripShareController extends AsyncNotifier<bool> {
   }
 
   Future<void> setEnabled(bool enabled) async {
-    await ref
-        .read(preferencesServiceProvider)
-        .setLocationRadarEnabled(enabled);
+    await ref.read(preferencesServiceProvider).setLocationRadarEnabled(enabled);
     state = AsyncData(enabled);
   }
 }

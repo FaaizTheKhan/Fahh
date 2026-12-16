@@ -40,28 +40,32 @@ String humanizeError(Object error) {
   if (error is PostgrestException) {
     final raw = '${error.message} ${error.details ?? ''}'.toUpperCase();
     const known = <String, String>{
-      'INSUFFICIENT_WALLET_BALANCE':
-          'Your FAHH Wallet balance is too low for escrow. Top up or choose Cash on Delivery.',
-      'COD_FLOAT_LIMIT_EXCEEDED':
-          'This cash-on-delivery job would exceed your COD float limit. Settle an active COD trip first.',
-      'PARCEL_NOT_AVAILABLE':
-          'Another Captain just accepted this drop. Refresh the radar for more.',
-      'CAPTAIN_KYC_NOT_APPROVED':
-          'Your Captain verification is still pending. You can earn once approved.',
-      'ROUTE_NOT_ACTIVE': 'This route is no longer live. Set a new route to keep earning.',
+      'INSUFFICIENT_WALLET_BALANCE': 'Your FAHH Wallet balance is too low for escrow. Top up or choose Cash on Delivery.',
+      'COD_FLOAT_LIMIT_EXCEEDED': 'This cash-on-delivery job would exceed your COD float limit. Settle an active COD trip first.',
+      'PARCEL_NOT_AVAILABLE': 'Another Captain just accepted this drop. Refresh the radar for more.',
+      'CAPTAIN_KYC_NOT_APPROVED': 'Your Captain verification is still pending. You can earn once approved.',
+      'ROUTE_NOT_ACTIVE':
+          'This route is no longer live. Set a new route to keep earning.',
       'ROUTE_EXPIRED': 'This route has expired. Broadcast a fresh route.',
       'PARCEL_OFF_ROUTE': 'That parcel is outside your route corridor.',
-      'PARCEL_BACKTRACKS_ROUTE': 'That parcel would send you backwards along your route.',
-      'DETOUR_EXCEEDS_ROUTE_LIMIT': 'The detour is larger than your route setting allows.',
-      'INVALID_PICKUP_OTP': 'That pickup code is incorrect. Ask the Sender for the 4 digits.',
+      'PARCEL_BACKTRACKS_ROUTE':
+          'That parcel would send you backwards along your route.',
+      'DETOUR_EXCEEDS_ROUTE_LIMIT':
+          'The detour is larger than your route setting allows.',
+      'INVALID_PICKUP_OTP':
+          'That pickup code is incorrect. Ask the Sender for the 4 digits.',
       'INVALID_DELIVERY_OTP': 'That delivery code is incorrect. Ask the recipient for the 4 digits.',
-      'POD_PHOTO_REQUIRED': 'A proof-of-delivery photo is required before completing.',
-      'PARCEL_NOT_FOUND': 'That parcel could not be found. It may have been removed.',
+      'POD_PHOTO_REQUIRED':
+          'A proof-of-delivery photo is required before completing.',
+      'PARCEL_NOT_FOUND':
+          'That parcel could not be found. It may have been removed.',
       'NOT_ASSIGNED_CAPTAIN': 'This trip is not assigned to your account.',
-      'INVALID_PARCEL_STATE': 'This parcel has already moved to another stage. Refresh.',
+      'INVALID_PARCEL_STATE':
+          'This parcel has already moved to another stage. Refresh.',
       'NOT_AUTHORIZED_TO_VIEW_OTP': 'Only the Sender can view this code.',
       'WALLET_LEDGER_IS_APPEND_ONLY': 'Wallet entries cannot be edited.',
-      'INVALID_PARCEL_STATUS_TRANSITION': 'This parcel can no longer be changed.',
+      'INVALID_PARCEL_STATUS_TRANSITION':
+          'This parcel can no longer be changed.',
     };
     for (final entry in known.entries) {
       if (raw.contains(entry.key)) return entry.value;
@@ -86,7 +90,8 @@ String humanizeError(Object error) {
     if (message.contains('bucket not found')) {
       return 'Photo storage is not provisioned. Apply the FAHH Supabase migrations.';
     }
-    if (message.contains('payload too large') || message.contains('too large')) {
+    if (message.contains('payload too large') ||
+        message.contains('too large')) {
       return 'That photo is larger than 10 MB. Try again with a closer, clearer shot.';
     }
     if (message.contains('mime')) {

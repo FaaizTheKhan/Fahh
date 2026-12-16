@@ -24,7 +24,8 @@ class FahhStatusChip extends StatelessWidget {
         ParcelStatus.matched => FahhStatusTone.info,
         ParcelStatus.pickedUp => FahhStatusTone.accent,
         ParcelStatus.delivered => FahhStatusTone.success,
-        ParcelStatus.cancelled || ParcelStatus.disputed => FahhStatusTone.danger,
+        ParcelStatus.cancelled ||
+        ParcelStatus.disputed => FahhStatusTone.danger,
       },
       icon: switch (status) {
         ParcelStatus.searching => Icons.radar,
@@ -39,15 +40,19 @@ class FahhStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final captain = context.isFahhCaptainMode;
+    final captain = context.isFahhDarkUi;
     final (background, foreground, border) = switch (tone) {
       FahhStatusTone.success => (
-        captain ? FahhColors.successSurfaceDark : FahhColors.successSurfaceLight,
+        captain
+            ? FahhColors.successSurfaceDark
+            : FahhColors.successSurfaceLight,
         captain ? FahhColors.successDark : FahhColors.successLight,
         captain ? FahhColors.successDark : FahhColors.successLight,
       ),
       FahhStatusTone.warning => (
-        captain ? FahhColors.warningSurfaceDark : FahhColors.warningSurfaceLight,
+        captain
+            ? FahhColors.warningSurfaceDark
+            : FahhColors.warningSurfaceLight,
         captain ? FahhColors.warningDark : FahhColors.warningLight,
         captain ? FahhColors.warningDark : FahhColors.warningLight,
       ),
@@ -69,7 +74,9 @@ class FahhStatusChip extends StatelessWidget {
         captain ? FahhColors.goldenYellowElectric : FahhColors.goldenYellowRich,
       ),
       FahhStatusTone.neutral => (
-        captain ? FahhColors.stealthSurfaceSubtle : FahhColors.daylightSurfaceSubtle,
+        captain
+            ? FahhColors.stealthSurfaceSubtle
+            : FahhColors.daylightSurfaceSubtle,
         captain ? FahhColors.stealthTextSecondary : FahhColors.mutedSlate,
         captain ? FahhColors.stealthBorder : FahhColors.daylightBorder,
       ),

@@ -67,8 +67,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Scaffold(
       backgroundColor: FahhBrandingConfig.splashBackground,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -115,15 +114,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     ),
                     const SizedBox(height: 6),
                     SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.4),
-                        end: Offset.zero,
-                      ).animate(
-                        CurvedAnimation(
-                          parent: _controller,
-                          curve: const Interval(0.25, 1, curve: Curves.easeOutCubic),
-                        ),
-                      ),
+                      position:
+                          Tween<Offset>(
+                            begin: const Offset(0, 0.4),
+                            end: Offset.zero,
+                          ).animate(
+                            CurvedAnimation(
+                              parent: _controller,
+                              curve: const Interval(
+                                0.25,
+                                1,
+                                curve: Curves.easeOutCubic,
+                              ),
+                            ),
+                          ),
                       child: FadeTransition(
                         opacity: CurvedAnimation(
                           parent: _controller,
@@ -181,9 +185,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     SizedBox(
                       width: double.infinity,
                       child: TextButton(
-                        onPressed: _navigating || !mounted
-                            ? null
-                            : _continue,
+                        onPressed: _navigating || !mounted ? null : _continue,
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
