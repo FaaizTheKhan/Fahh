@@ -1,0 +1,6 @@
+
+# Build artifacts
+FAHH-iOS-IPA.zip
+FAHH-unsigned.ipa
+FAHH.apk
+ipa_out/
